@@ -1,5 +1,5 @@
 <template>
-  <nav class="w-full nav-bg">
+  <nav class="w-full nav-bg relative z-30">
     <section class="h-20 w-10/12 mx-auto font-mono nav-text flex items-center gap-x-3">
       <a class="text-4xl px-5 py-3 hover:translate-x-5 duration-300" href="/">OpenVue</a>
       
