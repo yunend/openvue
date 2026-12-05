@@ -4,7 +4,10 @@ import { i18n } from '../i18n'
 
 export interface AppConfig {
   port: number
-  publicFolder: string
+  /** 用户自定义 public 根目录；未自定义时为 null */
+  publicFolder: string | null
+  /** 实际生效的 public 目录（由后端计算返回，只读展示用） */
+  effectivePublicDir: string
   enableUpload: boolean
   /** 用户自定义插件根目录（后端总返回，无配置时为 null） */
   pluginsFolder: string | null
@@ -14,7 +17,8 @@ export interface AppConfig {
 
 const config = ref<AppConfig>({
   port: 8005,
-  publicFolder: 'public',
+  publicFolder: null,
+  effectivePublicDir: '',
   enableUpload: false,
   pluginsFolder: null,
   effectivePluginsDir: ''
@@ -29,7 +33,8 @@ export function useConfigManager() {
       const cfg = await invoke('get_config') as AppConfig
       config.value = {
         port: cfg.port || 8005,
-        publicFolder: cfg.publicFolder || 'public',
+        publicFolder: cfg.publicFolder ?? null,
+        effectivePublicDir: cfg.effectivePublicDir || '',
         enableUpload: !!cfg.enableUpload,
         pluginsFolder: cfg.pluginsFolder ?? null,
         effectivePluginsDir: cfg.effectivePluginsDir || ''
@@ -47,29 +52,19 @@ export function useConfigManager() {
       return false
     }
 
-    if (!publicFolder) {
-      showToast(i18n.global.t('toast.emptyFolder'), 'error')
-      return false
-    }
-
     try {
       const { invoke } = window.__TAURI__.core
       const msg = await invoke('save_config', {
         port: parseInt(String(port), 10),
-        publicFolder,
+        publicFolder: publicFolder || null,
         enableUpload
       }) as string
       if (msg.startsWith('__RESTART_FAILED__')) {
         const err = msg.slice('__RESTART_FAILED__'.length)
         showToast(i18n.global.t('toast.restartFailed', { err }), 'error')
       }
-      config.value = {
-        port: parseInt(String(port), 10),
-        publicFolder,
-        enableUpload: !!enableUpload,
-        pluginsFolder: newConfig.pluginsFolder,
-        effectivePluginsDir: config.value.effectivePluginsDir
-      }
+      // 保存后重新加载，拿到后端计算的 effectivePublicDir
+      await loadConfig()
       return true
     } catch (e) {
       showToast(i18n.global.t('toast.saveFailed', { err: String(e) }), 'error')
@@ -121,6 +116,16 @@ export function useConfigManager() {
     }
   }
 
+  /** 用系统文件管理器打开当前 public 目录 */
+  async function openPublicFolder(): Promise<void> {
+    try {
+      const { invoke } = window.__TAURI__.core
+      await invoke('open_public_folder')
+    } catch (e) {
+      showToast(i18n.global.t('toast.browseFailed', { err: String(e) }), 'error')
+    }
+  }
+
   async function browseFolder(initialDir?: string | null, title?: string): Promise<string | null> {
     try {
       const { invoke } = window.__TAURI__.core
@@ -142,6 +147,7 @@ export function useConfigManager() {
     browseFolder,
     setPluginsFolder,
     resetPluginsFolder,
-    openPluginsFolder
+    openPluginsFolder,
+    openPublicFolder
   }
 }

@@ -27,7 +27,8 @@ impl Default for AppConfig {
     fn default() -> Self {
         Self {
             port: 8005,
-            public_folder: PathBuf::from("public"),
+            // 用空字符串表示 "没有有效路径，启动时自动回退到用户目录/public/"
+            public_folder: PathBuf::new(),
             enable_upload: false,
             plugins_folder: None,
         }
@@ -83,49 +84,22 @@ pub fn load_config(config_path: Option<&str>) -> Result<AppConfig, String> {
     let mut config: AppConfig = serde_json::from_str(&content)
         .map_err(|e| format!("解析 JSON 失败: {}", e))?;
 
-    // 解析相对路径
-    if !config.public_folder.is_absolute() {
-        let config_dir = path.parent()
-            .ok_or_else(|| "无法获取配置文件目录".to_string())?;
-        let raw = config_dir.join(&config.public_folder);
-
-        // 🔧 如果用户目录下找不到，就回退到资源目录查找
-        // （首次启动时 config.json 在 ~/.config/openvue/，但 public/ 还在 /usr/lib/openvue/）
-        let resolved = if raw.exists() {
-            raw
-        } else {
-            match crate::paths::find_app_root() {
-                Ok(app_root) => {
-                    let fallback = app_root.join(&config.public_folder);
-                    if fallback.exists() {
-                        println!("⚠️ 用户目录下未找到 {}，回退到资源目录: {}", 
-                                 config.public_folder.display(), fallback.display());
-                        fallback
-                    } else {
-                        raw // 两边都找不到，保持原样让 validate_config 报错
-                    }
-                }
-                Err(_) => raw, // 拿不到资源目录，保持原样
-            }
-        };
-
-        config.public_folder = match resolved.canonicalize() {
-            Ok(p) => normalize_path(p),
-            Err(_) => normalize_path(resolved),
-        };
+    // public_folder 统一用 resolve_public_dir 解析
+    // 规则：绝对路径直接用（不存在自动创建），相对路径/空 → 回退到用户目录/public/
+    let public_folder_opt = if config.public_folder.as_os_str().is_empty() {
+        None
     } else {
-        config.public_folder = normalize_path(config.public_folder.clone());
-    }
-
-    // plugins_folder 仅使用绝对路径，直接规范化
-    if let Some(ref mut pf) = config.plugins_folder {
-        *pf = normalize_path(pf.clone());
-    }
-
-    let plugins_dir_display = match &config.plugins_folder {
-        Some(p) => p.display().to_string(),
-        None => "(默认: 用户配置目录/plugins/)".to_string(),
+        Some(config.public_folder.as_path())
     };
+    config.public_folder = crate::paths::resolve_public_dir(public_folder_opt)?;
+
+    // plugins_folder 保持原始值（绝对路径/相对路径/None 都原样保留）
+    // 最终有效路径由后端 get_config 的 effectivePluginsDir 通过 resolve_plugins_dir 计算
+
+    let plugins_dir_display = config.plugins_folder
+        .as_ref()
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|| "(默认: 用户配置目录/plugins/)".to_string());
 
     println!("✅ 配置加载成功:");
     println!("   配置文件: {}", path.display());
@@ -218,17 +192,4 @@ pub fn save_config_to_path(config: &AppConfig, path: &PathBuf) -> Result<(), Str
         .map_err(|e| format!("写入配置文件失败: {}", e))?;
 
     Ok(())
-}
-
-fn normalize_path(p: PathBuf) -> PathBuf {
-    let s = p.to_string_lossy().to_string();
-    let cleaned = if let Some(rest) = s.strip_prefix(r"\\?\") {
-        rest.to_string()
-    } else if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
-        // UNC 路径特例：\\?\UNC\server\share → \\server\share
-        format!(r"\\{}", rest)
-    } else {
-        s
-    };
-    PathBuf::from(cleaned)
 }

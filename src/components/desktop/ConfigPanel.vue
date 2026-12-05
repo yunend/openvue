@@ -16,14 +16,29 @@
         <div class="text-[0.8rem] text-primary-300 mt-[5px]">{{ t('config.portHint') }}</div>
       </div>
       
+      
+      <div class="mb-[18px]">
+        <label class="block text-[0.9rem] text-primary-900 font-semibold mb-2">{{ t('config.enableUpload') }}</label>
+        <div class="flex items-center justify-between px-[18px] py-[14px] bg-white border border-primary-50 rounded-[10px]">
+          <div class="text-[0.8rem] text-primary-300">{{ t('config.enableUploadHint') }}</div>
+          <label class="toggle-switch">
+            <input type="checkbox" v-model="localConfig.enableUpload">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+   
+       
+
       <div class="mb-[18px]">
         <label class="block text-[0.9rem] text-primary-900 font-semibold mb-2">{{ t('config.folderLabel') }}</label>
-        <div class="flex gap-[10px] items-stretch">
+        <div class="flex gap-[8px] items-stretch flex-wrap">
           <input
             type="text"
-            class="flex-1 px-[15px] py-[11px] border-2 border-primary-100 rounded-[9px] text-base text-primary-900 bg-white transition-colors duration-200 focus:outline-none focus:border-primary-500"
-            v-model="localConfig.publicFolder"
+            class="flex-1 min-w-[180px] px-[12px] py-[9px] border-2 border-primary-100 rounded-[8px] text-sm text-primary-900 bg-slate-50 cursor-default focus:outline-none"
+            :value="localConfig.publicFolder ?? ''"
             :placeholder="t('config.folderPlaceholder')"
+            readonly
           >
           <button
             type="button"
@@ -33,34 +48,25 @@
             {{ t('config.browse') }}
           </button>
         </div>
-        <div class="text-[0.8rem] text-primary-300 mt-[5px]">{{ t('config.folderHint') }}</div>
-      </div>
-      
-      <div class="flex items-center justify-between px-[18px] py-[14px] bg-white border border-primary-50 rounded-[10px] mb-[14px]">
-        <div>
-          <div class="text-[0.95rem] font-semibold text-primary-900">{{ t('config.enableUpload') }}</div>
-          <div class="text-[0.8rem] text-primary-300 mt-[2px]">{{ t('config.enableUploadHint') }}</div>
-        </div>
-        <label class="toggle-switch">
-          <input type="checkbox" v-model="localConfig.enableUpload">
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <!-- 插件文件夹配置 -->
-      <div class="mb-[18px] px-[18px] py-[14px] bg-white border border-primary-50 rounded-[10px]">
-        <label class="block text-[0.9rem] text-primary-900 font-semibold mb-2">{{ t('config.pluginsFolderLabel') }}</label>
-
         <!-- 当前生效目录（展示 + 打开超链接） -->
-        <div class="flex items-center gap-2 mb-2 text-[0.82rem] flex-wrap">
-          <span class="text-primary-500">{{ t('config.pluginsFolderActive') }}:</span>
+        <div class="flex items-center gap-2 text-[0.82rem] flex-wrap mt-[6px]">
+          <span class="text-primary-500">{{ t('config.folderActive') }}:</span>
           <a
             class="text-blue-500 hover:text-blue-700 underline break-all cursor-pointer"
-            @click="handleOpenPluginsFolder"
+            @click="handleOpenPublicFolder"
           >
-            {{ localConfig.effectivePluginsDir || '(加载中...)' }}
+            {{ localConfig.effectivePublicDir || '(加载中...)' }}
           </a>
         </div>
+      </div>
+      
+     
+
+      <!-- 插件文件夹配置 -->
+      <div class="mb-[18px]">
+        <label class="block text-[0.9rem] text-primary-900 font-semibold mb-2">{{ t('config.pluginsFolderLabel') }}</label>
+
+        
 
         <!-- 自定义路径输入行 -->
         <div class="flex gap-[8px] items-stretch flex-wrap">
@@ -73,29 +79,21 @@
           >
           <button
             type="button"
-            class="flex-none px-[14px] py-2 text-[0.88rem] font-semibold border-none rounded-[8px] cursor-pointer bg-slate-500 text-white hover:bg-slate-600 whitespace-nowrap"
+            class="flex-none px-5 py-0 text-[0.95rem] font-semibold border-none rounded-[9px] cursor-pointer transition-all duration-200 whitespace-nowrap bg-slate-500 text-white hover:bg-slate-600"
             @click="handleBrowsePluginsFolder"
           >
             {{ t('config.browse') }}
           </button>
-          <button
-            type="button"
-            class="flex-none px-[14px] py-2 text-[0.88rem] font-semibold border-none rounded-[8px] cursor-pointer bg-blue-500 text-white hover:bg-blue-600 whitespace-nowrap"
-            @click="handleApplyPluginsFolder"
-          >
-            {{ t('config.apply') }}
-          </button>
-          <button
-            v-if="localConfig.pluginsFolder"
-            type="button"
-            class="flex-none px-[14px] py-2 text-[0.88rem] font-semibold border-none rounded-[8px] cursor-pointer bg-gray-400 text-white hover:bg-gray-500 whitespace-nowrap"
-            @click="handleResetPluginsFolder"
-          >
-            {{ t('config.reset') }}
-          </button>
         </div>
-        <div class="text-[0.8rem] text-primary-300 mt-[5px]">
-          {{ t('config.pluginsFolderHint') }}
+        <!-- 当前生效目录（展示 + 打开超链接） -->
+        <div class="flex items-center gap-2 mb-2 text-[0.82rem] flex-wrap">
+          <span class="text-primary-500">{{ t('config.pluginsFolderActive') }}:</span>
+          <a
+            class="text-blue-500 hover:text-blue-700 underline break-all cursor-pointer"
+            @click="handleOpenPluginsFolder"
+          >
+            {{ localConfig.effectivePluginsDir || '(加载中...)' }}
+          </a>
         </div>
       </div>
 
@@ -106,6 +104,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useToast } from '../../composables/useToast'
 import { useConfigManager, type AppConfig } from '../../composables/useConfigManager'
 import { useServerControl } from '../../composables/useServerControl'
 import { usePluginManager } from '../../composables/usePluginManager'
@@ -113,20 +112,21 @@ import { usePluginManager } from '../../composables/usePluginManager'
 defineProps({ isActive: Boolean })
 
 const { t } = useI18n()
+const { showToast } = useToast()
 
-const { config, loadConfig, saveConfig, browseFolder, setPluginsFolder, resetPluginsFolder, openPluginsFolder } = useConfigManager()
+const { config, loadConfig, saveConfig, browseFolder, setPluginsFolder, resetPluginsFolder, openPluginsFolder, openPublicFolder } = useConfigManager()
 const { refreshStatus } = useServerControl()
 const { loadPluginsConfig } = usePluginManager()
 const localConfig = ref<AppConfig>({
   port: 8005,
-  publicFolder: 'public',
+  publicFolder: null,
+  effectivePublicDir: '',
   enableUpload: false,
   pluginsFolder: null,
   effectivePluginsDir: ''
 })
 const pluginsFolderInput = ref('')
 const initialized = ref(false)
-let pathDebounceTimer: ReturnType<typeof setTimeout> | null = null
 let portDebounceTimer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(async () => {
@@ -153,22 +153,19 @@ watch(() => localConfig.value.enableUpload, async () => {
   }
 })
 
-watch(() => localConfig.value.publicFolder, async () => {
-  if (!initialized.value) return
-  if (pathDebounceTimer) clearTimeout(pathDebounceTimer)
-  pathDebounceTimer = setTimeout(async () => {
-    const ok = await saveConfig(localConfig.value)
-    if (ok) setTimeout(refreshStatus, 300)
-  }, 500)
-})
-
 async function handleBrowseFolder() {
   const chosen = await browseFolder(
-    localConfig.value.publicFolder,
+    localConfig.value.publicFolder || localConfig.value.effectivePublicDir || undefined,
     '选择指定文件根目录'
   )
   if (chosen) {
     localConfig.value.publicFolder = chosen
+    const ok = await saveConfig(localConfig.value)
+    if (ok) {
+      showToast(t('toast.folderSaved'), 'success')
+      localConfig.value = { ...config.value }
+      setTimeout(refreshStatus, 300)
+    }
   }
 }
 
@@ -180,22 +177,12 @@ async function handleBrowsePluginsFolder() {
   )
   if (chosen) {
     pluginsFolderInput.value = chosen
-  }
-}
-
-async function handleApplyPluginsFolder() {
-  const path = pluginsFolderInput.value.trim()
-  if (!path) {
-    await resetPluginsFolder()
-    pluginsFolderInput.value = ''
+    await setPluginsFolder(chosen)
     localConfig.value = { ...config.value }
+    await loadPluginsConfig()
+    showToast(t('toast.pluginsFolderSaved'), 'success')
     setTimeout(refreshStatus, 300)
-    return
   }
-  await setPluginsFolder(path)
-  localConfig.value = { ...config.value }
-  await loadPluginsConfig()
-  setTimeout(refreshStatus, 300)
 }
 
 async function handleResetPluginsFolder() {
@@ -203,10 +190,15 @@ async function handleResetPluginsFolder() {
   pluginsFolderInput.value = ''
   localConfig.value = { ...config.value }
   await loadPluginsConfig()
+  showToast(t('toast.pluginsFolderReset'), 'info')
   setTimeout(refreshStatus, 300)
 }
 
 async function handleOpenPluginsFolder() {
   await openPluginsFolder()
+}
+
+async function handleOpenPublicFolder() {
+  await openPublicFolder()
 }
 </script>

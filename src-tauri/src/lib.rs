@@ -41,6 +41,14 @@ pub fn run() {
             Some(vec!["--hide-to-tray"]),
         ))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            // 第二实例启动 → 激活第一实例的主窗口
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.show();
+                let _ = win.unminimize();
+                let _ = win.set_focus();
+            }
+        }))
         .manage(server_state.clone())
         .setup(|app| {
             tray::setup_system_tray(app)?;
@@ -77,6 +85,7 @@ pub fn run() {
             commands::set_plugins_folder,
             commands::reset_plugins_folder,
             commands::open_plugins_folder,
+            commands::open_public_folder,
             commands::get_preferred_download_source,
             commands::set_preferred_download_source,
             commands::install_plugin_from_market,

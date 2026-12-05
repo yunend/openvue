@@ -169,16 +169,47 @@ pub fn user_plugins_dir() -> Result<PathBuf, String> {
 }
 
 /// 根据 AppConfig 的 plugins_folder 解析最终插件根目录
-/// - Some(path) → 使用该路径（不存在则自动创建）
-/// - None → 使用 user_plugins_dir()（用户配置目录/plugins/）
+/// - Some(绝对路径) → 使用该路径（不存在则自动创建）
+/// - Some(相对路径) / None → 回退到 user_plugins_dir()（用户配置目录/plugins/）
 pub fn resolve_plugins_dir(config_plugins_folder: Option<&std::path::Path>) -> Result<PathBuf, String> {
     if let Some(pf) = config_plugins_folder {
-        if !pf.exists() {
-            std::fs::create_dir_all(pf)
-                .map_err(|e| format!("创建插件目录失败 {}: {}", pf.display(), e))?;
+        if pf.is_absolute() {
+            if !pf.exists() {
+                std::fs::create_dir_all(pf)
+                    .map_err(|e| format!("创建插件目录失败 {}: {}", pf.display(), e))?;
+            }
+            return Ok(pf.to_path_buf());
         }
-        Ok(pf.to_path_buf())
-    } else {
-        user_plugins_dir()
+        println!("⚠️ plugins_folder 为相对路径 [{}]，回退到用户目录/plugins/", pf.display());
     }
+    user_plugins_dir()
+}
+
+/// 用户可写的 public 根目录（用户配置目录/public/，启动时自动创建）
+pub fn user_public_dir() -> Result<PathBuf, String> {
+    let dir = user_config_dir()?.join("public");
+    if !dir.exists() {
+        std::fs::create_dir_all(&dir)
+            .map_err(|e| format!("创建 public 目录失败 {}: {}", dir.display(), e))?;
+        println!("📂 public 目录不存在，已自动创建: {}", dir.display());
+    }
+    Ok(dir)
+}
+
+/// 解析最终的 public_folder：
+/// - 绝对路径 → 直接使用（不存在则自动创建）
+/// - 相对路径或 None → 回退到 user_public_dir()
+pub fn resolve_public_dir(config_public_folder: Option<&std::path::Path>) -> Result<PathBuf, String> {
+    if let Some(pf) = config_public_folder {
+        if pf.is_absolute() {
+            if !pf.exists() {
+                std::fs::create_dir_all(pf)
+                    .map_err(|e| format!("创建 public 目录失败 {}: {}", pf.display(), e))?;
+            }
+            return Ok(pf.to_path_buf());
+        }
+        // 相对路径 → 回退
+        println!("⚠️ public_folder 为相对路径 [{}]，回退到用户目录", pf.display());
+    }
+    user_public_dir()
 }
