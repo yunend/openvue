@@ -63,9 +63,16 @@ dist-web/plugins/
 │   ├── ggb/
 │   └── md/
 │
-└── ~/.config/openvue/plugins/ # 🛠️ Writable plugin directory (user custom + marketplace downloads)
-    └── office-viewer/        # Downloaded from the plugin marketplace
+└── 📂 User config directory (writable, auto-created on first run)
+    ├── public/                # 🖼️ Default public folder (changeable via UI)
+    ├── plugins/               # 🛠️ Default plugin directory (changeable via UI)
+    │   └── office-viewer/     # Downloaded from the plugin marketplace
+    └── config.json            # ⚙️ Runtime configuration
 ```
+> 💡 User config directory locations across platforms:
+> - **Windows**: `%APPDATA%\openvue\`
+> - **macOS**: `~/Library/Application Support/openvue/`
+> - **Linux**: `~/.config/openvue/` (respects `$XDG_CONFIG_HOME`)
 
 ### Why upgrade from V1 to V2?
 
@@ -141,25 +148,40 @@ Download the installer for your operating system from [GitHub Releases](https://
 
 ### Configuration file location
 
-After extracting or installing, find `config.json` in the program directory:
+The config file is stored in the **user config directory** (auto-created on first run):
+
+| OS | User Config Path |
+|----------|-------------|
+| Windows | `%APPDATA%\openvue\config.json` |
+| macOS | `~/Library/Application Support/openvue/config.json` |
+| Linux | `~/.config/openvue/config.json` |
+
+> 💡 The `config.json` in the installation directory is only a **default template** — it gets copied to the user config directory on first launch. The runtime always reads/writes the user-level copy.
+
+### Config options
 
 ```json
 {
   "port": 8005,
-  "publicFolder": "public",
-  "enableUpload": true
+  "publicFolder": "",
+  "enableUpload": true,
+  "pluginsFolder": null
 }
 ```
 
 | Config Option | Type | Description |
 |--------|------|------|
 | `port` | Number | HTTP service listening port (default 8005) |
-| `publicFolder` | String | File root directory path (relative or absolute) |
+| `publicFolder` | String | File root directory path. **Empty or non-absolute** → auto-use `public/` subdirectory under the user config dir (auto-created); **absolute path** → use directly |
 | `enableUpload` | Boolean | Whether to enable the file upload feature (uploaded files are saved under `{publicFolder}/upload/`) |
+| `pluginsFolder` | String / null | Plugin directory path. **Empty or null** → auto-use `plugins/` subdirectory under the user config dir; **absolute path** → use directly |
 
 ### Usage steps
 
-1. **Open the program interface to change the folder path** — In the main program window, click the "Configuration Management" button and change the file root directory (`publicFolder`) to the folder path you want to share
+1. **Configure folder paths via the program interface** — In the main window, click "Configuration Management" to configure two directories:
+   - **Public folder (`publicFolder`)**: The folder you want to share; leave empty to use the default
+   - **Plugin folder (`pluginsFolder`)**: Where plugins are stored; leave empty to use the default
+   Both directories are selected via system dialog and take effect immediately
 
    ![Change folder path](docs/screenshots/config-en.png)
 

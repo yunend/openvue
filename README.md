@@ -63,9 +63,16 @@ dist-web/plugins/
 │   ├── ggb/
 │   └── md/
 │
-└── ~/.config/openvue/plugins/ # 🛠️ 可写插件目录（用户自定义 + 市场下载）
-    └── office-viewer/        # 从插件市场下载的
+└── 📂 用户配置目录（可写，程序自动创建）
+    ├── public/                # 🖼️ 默认文件根目录（可在界面改）
+    ├── plugins/               # 🛠️ 默认插件根目录（可在界面改）
+    │   └── office-viewer/     # 从插件市场下载的
+    └── config.json            # ⚙️ 运行时配置文件
 ```
+> 💡 用户配置目录跨平台统一：
+> - **Windows**: `%APPDATA%\openvue\`
+> - **macOS**: `~/Library/Application Support/openvue/`
+> - **Linux**: `~/.config/openvue/`（尊重 `$XDG_CONFIG_HOME`）
 
 ### 为什么要从 V1 升级到 V2？
 
@@ -141,26 +148,40 @@ npm run tauri dev
 
 ### 配置文件位置
 
-解压或安装后，在程序目录下找到 `config.json`：
+配置文件存放在**用户配置目录**下（程序首次启动时自动创建）：
 
+| 操作系统 | 用户配置目录 |
+|----------|-------------|
+| Windows | `%APPDATA%\openvue\config.json` |
+| macOS | `~/Library/Application Support/openvue/config.json` |
+| Linux | `~/.config/openvue/config.json` |
+
+> 💡 程序安装目录下的 `config.json` 是**默认模板**，仅在首次启动时复制到上述用户目录。运行时始终读写用户目录下的那份。
+
+### 配置项说明
 
 ```json
 {
   "port": 8005,
-  "publicFolder": "public",
-  "enableUpload": true
+  "publicFolder": "",
+  "enableUpload": true,
+  "pluginsFolder": null
 }
 ```
 
 | 配置项 | 类型 | 说明 |
 |--------|------|------|
 | `port` | 数字 | HTTP 服务监听端口（默认 8005） |
-| `publicFolder` | 字符串 | 文件根目录路径（相对或绝对路径） |
+| `publicFolder` | 字符串 | 文件根目录路径。**留空或非绝对路径** → 自动使用用户配置目录下的 `public/` 子目录（不存在自动创建）；填写**绝对路径** → 使用该路径 |
 | `enableUpload` | 布尔 | 是否启用文件上传功能（上传文件保存在 `{publicFolder}/upload/` 目录下） |
+| `pluginsFolder` | 字符串 / null | 插件根目录路径。**留空或 null** → 自动使用用户配置目录下的 `plugins/` 子目录；填写**绝对路径** → 使用该路径 |
 
 ### 使用步骤
 
-1. **打开程序界面修改文件夹路径** — 在程序主界面中点击"配置文件管理"按钮，修改文件根目录（`publicFolder`）为你想要共享的文件夹路径
+1. **打开程序界面配置文件夹路径** — 在程序主界面中点击"配置文件管理"按钮，可配置两个目录：
+   - **文件根目录（`publicFolder`）**：你想要共享的文件夹路径，留空使用默认
+   - **插件根目录（`pluginsFolder`）**：插件存放路径，留空使用默认
+   两个目录均通过系统对话框选择，选择后立即生效
 
    ![修改文件夹路径](docs/screenshots/config.png)
 
