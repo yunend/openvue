@@ -150,7 +150,19 @@ const zh = {
       sourceAddFailed: '❌ 添加失败: {msg}',
       sourceDeleted: '🗑️ 市场源已删除',
       sourceDeleteFailed: '❌ 删除失败: {msg}',
-      noSourceAvailable: '暂无可用的插件市场源'
+      noSourceAvailable: '暂无可用的插件市场源',
+      // 下载源管理
+      manageDownloadSources: '⚙️ 管理下载源',
+      addCustomDownloadSource: '➕ 添加自定义下载源',
+      downloadUrlPlaceholder: 'https://your-server.com/plugin-releases/{pluginId}.zip',
+      downloadSourceAdd: '添加',
+      downloadSourceBuiltin: '内置',
+      downloadSourceCurrent: '当前',
+      useDefaultFromMarket: '使用市场默认 URL',
+      downloadSourceAdded: '✅ 下载源 [{name}] 添加成功',
+      downloadSourceDeleted: '🗑️ 下载源 [{name}] 已删除',
+      downloadSourceDeleteConfirm: '确认删除下载源「{label}」吗？',
+      downloadSourceFailed: '❌ 操作失败: {msg}'
     }
   },
   about: {

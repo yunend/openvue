@@ -150,7 +150,19 @@ const en = {
       sourceAddFailed: '❌ Add failed: {msg}',
       sourceDeleted: '🗑️ Market source deleted',
       sourceDeleteFailed: '❌ Delete failed: {msg}',
-      noSourceAvailable: 'No plugin market source available'
+      noSourceAvailable: 'No plugin market source available',
+      // Download source management
+      manageDownloadSources: '⚙️ Manage Download Sources',
+      addCustomDownloadSource: '➕ Add Custom Download Source',
+      downloadUrlPlaceholder: 'https://your-server.com/plugin-releases/{pluginId}.zip',
+      downloadSourceAdd: 'Add',
+      downloadSourceBuiltin: 'Built-in',
+      downloadSourceCurrent: 'Current',
+      useDefaultFromMarket: 'Use URL from market',
+      downloadSourceAdded: '✅ Download source [{name}] added',
+      downloadSourceDeleted: '🗑️ Download source [{name}] deleted',
+      downloadSourceDeleteConfirm: 'Delete download source "{label}"?',
+      downloadSourceFailed: '❌ Operation failed: {msg}'
     }
   },
   about: {

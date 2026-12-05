@@ -93,23 +93,103 @@
       </div>
 
       <!-- 下载源偏好切换 -->
-      <div class="mb-4 px-1 flex items-center gap-3">
+      <div class="mb-4 px-1 flex items-center gap-3 flex-wrap">
         <span class="text-[0.82rem] text-primary-500 font-medium">{{ t('plugins.market.globalSource') }}</span>
         <div class="flex gap-1 bg-white border border-primary-200 rounded-[8px] overflow-hidden">
           <button
-            v-for="src in availableLabels"
-            :key="src"
+            v-for="src in downloadSources.filter(s => !s.url || s.builtin)"
+            :key="src.label"
             class="px-4 py-1.5 text-[0.82rem] font-medium border-none cursor-pointer transition-colors"
-            :class="preferredSource === src
+            :class="preferredSource === src.label
               ? 'bg-blue-500 text-white'
               : 'bg-transparent text-primary-600 hover:bg-primary-50'"
-            @click="setPreferredSource(src)"
-          >{{ src }}</button>
+            @click="setPreferredSource(src.label)"
+          >{{ src.label }}</button>
+          <button
+            v-for="src in downloadSources.filter(s => s.url && !s.builtin)"
+            :key="src.label"
+            class="px-4 py-1.5 text-[0.82rem] font-medium border-none cursor-pointer transition-colors border-l border-primary-200"
+            :class="preferredSource === src.label
+              ? 'bg-green-500 text-white'
+              : 'bg-transparent text-primary-600 hover:bg-green-50'"
+            @click="setPreferredSource(src.label)"
+            title="{{ src.url }}"
+          >🆕 {{ src.label }}</button>
         </div>
+        <button
+          class="px-2 py-1 text-[0.75rem] text-primary-500 border border-primary-200 rounded cursor-pointer hover:bg-blue-50 hover:border-blue-300"
+          @click="openDownloadSourceDialog"
+        >{{ t('plugins.market.manageDownloadSources') }}</button>
         <span v-if="savingSource" class="text-[0.75rem] text-primary-400">{{ t('plugins.market.saving') }}</span>
       </div>
 
-      <!-- 加载中 -->
+      <!-- 下载源管理弹窗 -->
+      <div v-if="showDownloadSourceDialog" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50" @click.self="showDownloadSourceDialog = false">
+        <div class="bg-white rounded-[12px] shadow-2xl w-[520px] max-w-[90vw] max-h-[80vh] overflow-hidden flex flex-col">
+          <div class="px-5 py-3 border-b border-primary-100 flex items-center justify-between">
+            <span class="font-bold text-primary-900">{{ t('plugins.market.manageDownloadSources') }}</span>
+            <button class="text-primary-400 hover:text-primary-600 text-lg cursor-pointer" @click="showDownloadSourceDialog = false">✕</button>
+          </div>
+
+          <div class="px-5 py-3 flex-1 overflow-y-auto">
+            <div v-if="downloadSources.length > 0" class="flex flex-col gap-2 mb-4">
+              <div
+                v-for="src in downloadSources"
+                :key="src.label"
+                class="flex items-center gap-3 p-3 rounded-[8px] border transition-colors"
+                :class="preferredSource === src.label
+                  ? 'border-blue-300 bg-blue-50'
+                  : 'border-primary-100 hover:border-primary-200 bg-white'"
+              >
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="font-medium text-primary-900 text-[0.88rem] truncate">{{ src.label }}</span>
+                    <span v-if="src.builtin" class="text-[0.65rem] text-blue-500 bg-blue-100 px-1.5 py-0.5 rounded">{{ t('plugins.market.downloadSourceBuiltin') }}</span>
+                    <span v-if="preferredSource === src.label" class="text-[0.65rem] text-green-600 bg-green-100 px-1.5 py-0.5 rounded">{{ t('plugins.market.downloadSourceCurrent') }}</span>
+                  </div>
+                  <div v-if="src.url" class="text-[0.72rem] text-primary-400 truncate mt-0.5">{{ src.url }}</div>
+                  <div v-else class="text-[0.72rem] text-primary-300 truncate mt-0.5">({{ t('plugins.market.useDefaultFromMarket') }})</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button
+                    v-if="preferredSource !== src.label"
+                    class="px-2 py-1 text-[0.72rem] bg-blue-500 text-white border-none rounded cursor-pointer hover:bg-blue-600"
+                    @click="setPreferredSource(src.label)"
+                  >{{ t('plugins.market.useThisSource') }}</button>
+                  <button
+                    v-if="!src.builtin"
+                    class="px-2 py-1 text-[0.72rem] bg-red-500 text-white border-none rounded cursor-pointer hover:bg-red-600"
+                    @click="handleRemoveDownloadSource(src.label)"
+                  >{{ t('plugins.market.delete') }}</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="border-t border-primary-100 pt-3">
+              <div class="text-[0.8rem] font-medium text-primary-600 mb-2">{{ t('plugins.market.addCustomDownloadSource') }}</div>
+              <div class="flex flex-col gap-2">
+                <input
+                  v-model="newDownloadLabel"
+                  :placeholder="t('plugins.market.sourceLabelPlaceholder')"
+                  class="w-full text-[0.82rem] border border-primary-200 rounded px-3 py-2 bg-white outline-none focus:border-blue-400"
+                />
+                <input
+                  v-model="newDownloadUrl"
+                  :placeholder="t('plugins.market.downloadUrlPlaceholder')"
+                  class="w-full text-[0.82rem] border border-primary-200 rounded px-3 py-2 bg-white outline-none focus:border-blue-400"
+                />
+                <button
+                  class="px-3 py-1.5 text-[0.8rem] font-medium bg-green-500 text-white border-none rounded cursor-pointer hover:bg-green-600 disabled:opacity-50 disabled:cursor-wait"
+                  :disabled="savingDownloadSource || !newDownloadLabel.trim() || !newDownloadUrl.trim()"
+                  @click="handleAddDownloadSource"
+                >{{ savingDownloadSource ? t('plugins.market.saving') : t('plugins.market.downloadSourceAdd') }}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 市场源管理弹窗 -->
       <div v-if="loading" class="text-primary-500 py-8 text-center">{{ t('plugins.market.loading') }}</div>
 
       <!-- 加载失败 -->
@@ -298,7 +378,11 @@ const currentSourceLabel = computed(() => currentMarketSource.value?.label || ''
 // 下载源偏好
 const preferredSource = ref('')
 const savingSource = ref(false)
-const availableLabels = ['Github', 'Github Proxy']
+const downloadSources = ref<{ label: string; url: string; builtin: boolean; priority: number }[]>([])
+const showDownloadSourceDialog = ref(false)
+const newDownloadLabel = ref('')
+const newDownloadUrl = ref('')
+const savingDownloadSource = ref(false)
 
 // ========== 方法 ==========
 
@@ -331,6 +415,65 @@ async function refreshInstallStatus() {
     }
   } catch (e: any) {
     console.error('refreshInstallStatus 失败:', e)
+  }
+}
+
+/// 加载下载源列表（内置 + 用户自定义）
+async function loadDownloadSources() {
+  try {
+    const { invoke } = window.__TAURI__.core
+    const result = await invoke('get_download_sources') as {
+      sources: { label: string; url: string; builtin: boolean; priority: number }[]
+      preferredLabel: string | null
+    }
+    downloadSources.value = result.sources
+    // 如果偏好源不在列表里了（可能被删除），清空
+    if (preferredSource.value && !result.sources.some(s => s.label === preferredSource.value)) {
+      preferredSource.value = ''
+    }
+  } catch (e: any) {
+    console.error('加载下载源列表失败:', e)
+  }
+}
+
+/// 打开下载源管理弹窗
+function openDownloadSourceDialog() {
+  newDownloadLabel.value = ''
+  newDownloadUrl.value = ''
+  showDownloadSourceDialog.value = true
+}
+
+/// 添加自定义下载源
+async function handleAddDownloadSource() {
+  if (!newDownloadLabel.value.trim() || !newDownloadUrl.value.trim()) return
+  savingDownloadSource.value = true
+  try {
+    const { invoke } = window.__TAURI__.core
+    await invoke('add_custom_download_source', {
+      label: newDownloadLabel.value.trim(),
+      url: newDownloadUrl.value.trim(),
+    })
+    await loadDownloadSources()
+    newDownloadLabel.value = ''
+    newDownloadUrl.value = ''
+    showToast(t('plugins.market.downloadSourceAdded', { name: newDownloadLabel.value }), 'success')
+  } catch (e: any) {
+    showToast(t('plugins.market.downloadSourceFailed', { msg: e.message || String(e) }), 'error')
+  } finally {
+    savingDownloadSource.value = false
+  }
+}
+
+/// 删除自定义下载源
+async function handleRemoveDownloadSource(label: string) {
+  if (!confirm(t('plugins.market.downloadSourceDeleteConfirm', { label }))) return
+  try {
+    const { invoke } = window.__TAURI__.core
+    await invoke('remove_custom_download_source', { label })
+    await loadDownloadSources()
+    showToast(t('plugins.market.downloadSourceDeleted', { name: label }), 'success')
+  } catch (e: any) {
+    showToast(t('plugins.market.downloadSourceFailed', { msg: e.message || String(e) }), 'error')
   }
 }
 
@@ -609,6 +752,7 @@ let unlistenInstalled: (() => void) | null = null
 
 onMounted(async () => {
   await loadMarketSources()
+  await loadDownloadSources()
   fetchAll()
 
   // 使用 Tauri 的 listen() 监听后端事件

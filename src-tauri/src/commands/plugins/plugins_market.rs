@@ -159,6 +159,80 @@ pub fn get_market_sources(
     }))
 }
 
+// ========== 自定义下载源管理 ==========
+
+#[tauri::command]
+pub fn get_download_sources(
+    _state: tauri::State<'_, Arc<Mutex<server::ServerState>>>,
+) -> Result<serde_json::Value, String> {
+    let ps = plugins::load_plugins_state()?;
+    Ok(serde_json::json!({
+        "sources": ps.custom_download_sources,
+        "preferredLabel": ps.preferred_download_source_label,
+    }))
+}
+
+#[tauri::command]
+pub fn add_custom_download_source(
+    _state: tauri::State<'_, Arc<Mutex<server::ServerState>>>,
+    label: String,
+    url: String,
+) -> Result<serde_json::Value, String> {
+    if label.trim().is_empty() {
+        return Err("标签不能为空".to_string());
+    }
+    if url.trim().is_empty() {
+        return Err("URL 不能为空".to_string());
+    }
+
+    let mut ps = plugins::load_plugins_state()?;
+
+    // 同 label → 覆盖 url
+    if let Some(existing) = ps.custom_download_sources.iter_mut().find(|s| s.label == label) {
+        existing.url = url;
+    } else {
+        ps.custom_download_sources.push(plugins::DownloadSource {
+            label: label.clone(),
+            url,
+            priority: 99,
+            builtin: false,
+        });
+    }
+    plugins::save_plugins_state(&ps)?;
+
+    Ok(serde_json::json!({
+        "sources": ps.custom_download_sources,
+        "preferredLabel": ps.preferred_download_source_label,
+    }))
+}
+
+#[tauri::command]
+pub fn remove_custom_download_source(
+    _state: tauri::State<'_, Arc<Mutex<server::ServerState>>>,
+    label: String,
+) -> Result<serde_json::Value, String> {
+    let mut ps = plugins::load_plugins_state()?;
+
+    let source = ps.custom_download_sources.iter().find(|s| s.label == label)
+        .ok_or_else(|| format!("未找到下载源: {}", label))?;
+    if source.builtin {
+        return Err("内置下载源不可删除".to_string());
+    }
+
+    ps.custom_download_sources.retain(|s| s.label != label);
+
+    if ps.preferred_download_source_label.as_deref() == Some(label.as_str()) {
+        ps.preferred_download_source_label = None;
+    }
+
+    plugins::save_plugins_state(&ps)?;
+
+    Ok(serde_json::json!({
+        "sources": ps.custom_download_sources,
+        "preferredLabel": ps.preferred_download_source_label,
+    }))
+}
+
 #[tauri::command]
 pub fn add_market_source(
     _state: tauri::State<'_, Arc<Mutex<server::ServerState>>>,

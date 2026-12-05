@@ -30,7 +30,7 @@ pub type ProgressCallback = Arc<dyn Fn(DownloadProgress) + Send + Sync + 'static
 // ========== 下载源选择 ==========
 
 /// 根据用户偏好和 priority 选择下载 URL
-/// 优先级：preferredDownloadSourceLabel → priority（数值小优先）
+/// 优先级：用户自定义源(url) → preferredDownloadSourceLabel → priority
 pub fn resolve_download_url(
     sources: &[DownloadSource],
     state: &PluginsState,
@@ -39,15 +39,34 @@ pub fn resolve_download_url(
         return Err("插件没有可用的下载源 / No download source available for this plugin".to_string());
     }
 
+    // 0. 合并：用户自定义源优先覆盖市场给的同 label 源
+    //    用户自定义源 url 非空时才覆盖
+    let merged: Vec<DownloadSource> = {
+        let mut merged = sources.to_vec();
+        for custom in &state.custom_download_sources {
+            if custom.url.is_empty() {
+                continue;
+            }
+            if let Some(existing) = merged.iter_mut().find(|s| s.label == custom.label) {
+                // 同 label → 用用户自定义的 url 覆盖
+                existing.url = custom.url.clone();
+            } else {
+                // 新 label → 追加
+                merged.push(custom.clone());
+            }
+        }
+        merged
+    };
+
     // 1. 如果用户有偏好标签，先用它
     if let Some(ref preferred) = state.preferred_download_source_label {
-        if let Some(source) = sources.iter().find(|s| s.label == *preferred) {
+        if let Some(source) = merged.iter().find(|s| s.label == *preferred) {
             return Ok((source.label.clone(), source.url.clone()));
         }
     }
 
     // 2. 按 priority 排序（优先选 priority 最小的）
-    let mut sorted: Vec<&DownloadSource> = sources.iter().collect();
+    let mut sorted: Vec<&DownloadSource> = merged.iter().collect();
     sorted.sort_by_key(|s| s.priority);
 
     let best = sorted[0];

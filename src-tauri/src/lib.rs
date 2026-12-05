@@ -90,6 +90,9 @@ pub fn run() {
             commands::add_market_source,
             commands::remove_market_source,
             commands::set_preferred_market_source,
+            commands::get_download_sources,
+            commands::add_custom_download_source,
+            commands::remove_custom_download_source,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -64,7 +64,7 @@ pub struct PluginsConfig {
 // ========== plugin.json 元信息 ==========
 
 /// 下载源定义
-#[derive(Debug, Deserialize, Serialize, Clone)]
+#[derive(Debug, Deserialize, Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct DownloadSource {
     /// 标签，如 "GitHub Release" / "Gitee Release"
@@ -74,6 +74,9 @@ pub struct DownloadSource {
     /// 优先级（数值越小越优先）
     #[serde(default)]
     pub priority: u32,
+    /// 是否内置（不可删除）
+    #[serde(default)]
+    pub builtin: bool,
 }
 
 /// 每个插件目录下的 plugin.json 结构
@@ -159,6 +162,9 @@ pub struct PluginsState {
     /// 当前选中的市场源 id
     #[serde(default)]
     pub preferred_market_source_id: Option<String>,
+    /// 自定义下载源列表（内置 2 个 + 用户自定义，label 匹配时 url 优先于市场给的）
+    #[serde(default = "default_download_sources")]
+    pub custom_download_sources: Vec<DownloadSource>,
 }
 
 fn default_market_sources() -> Vec<MarketSource> {
@@ -173,6 +179,23 @@ fn default_market_sources() -> Vec<MarketSource> {
             id: "gh-proxy".to_string(),
             label: "GitHub 镜像 (gh-proxy)".to_string(),
             url: "https://gh-proxy.com/https://raw.githubusercontent.com/yunend/openvue-plugins/plugins-data/plugins-index.json".to_string(),
+            builtin: true,
+        },
+    ]
+}
+
+fn default_download_sources() -> Vec<DownloadSource> {
+    vec![
+        DownloadSource {
+            label: "GitHub Release".to_string(),
+            url: String::new(),
+            priority: 1,
+            builtin: true,
+        },
+        DownloadSource {
+            label: "Gitee Release".to_string(),
+            url: String::new(),
+            priority: 2,
             builtin: true,
         },
     ]
