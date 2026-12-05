@@ -135,7 +135,22 @@ const zh = {
       refreshList: '🔄 更新列表',
       refreshing: '刷新中...',
       refreshSuccess: '✅ 已获取 {count} 个插件的最新状态',
-      refreshFailed: '❌ 刷新失败: {msg}'
+      refreshFailed: '❌ 刷新失败: {msg}',
+      // 市场源管理
+      manageSources: '📦 管理市场源',
+      useThisSource: '使用此源',
+      addCustomSource: '➕ 添加自定义源',
+      sourceLabelPlaceholder: '例如：我的私有仓库',
+      sourceUrlPlaceholder: 'https://your-server.com/plugins-index.json',
+      addSource: '添加',
+      delete: '删除',
+      sourceSwitched: '✅ 已切换到: {source}',
+      sourceSwitchFailed: '❌ 切换失败: {msg}',
+      sourceAdded: '✅ 市场源添加成功',
+      sourceAddFailed: '❌ 添加失败: {msg}',
+      sourceDeleted: '🗑️ 市场源已删除',
+      sourceDeleteFailed: '❌ 删除失败: {msg}',
+      noSourceAvailable: '暂无可用的插件市场源'
     }
   },
   about: {

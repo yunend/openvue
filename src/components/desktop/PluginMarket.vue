@@ -2,14 +2,94 @@
   <div class="animate-fadeIn" :class="isActive ? 'block' : 'hidden'">
     <div class="bg-primary-50 border-b border-primary-100 px-[26px] py-[22px]">
       <div class="flex items-center justify-between mb-4 pb-[10px] border-b border-primary-50">
-        <div class="text-[1.05rem] font-bold text-primary-900">{{ t('plugins.market.title') }}</div>
-        <button
-          class="flex items-center gap-1.5 px-3 py-1.5 text-[0.8rem] font-medium border border-primary-200 bg-white text-primary-600 rounded-[6px] cursor-pointer transition-colors hover:bg-blue-50 hover:border-blue-300 disabled:opacity-60 disabled:cursor-wait"
-          :disabled="loading"
-          @click="() => handleRefresh()"
-        >
-          <span>{{ loading ? t('plugins.market.refreshing') : t('plugins.market.refreshList') }}</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <span class="text-[1.05rem] font-bold text-primary-900">{{ t('plugins.market.title') }}</span>
+          <span v-if="currentSourceLabel" class="text-[0.72rem] text-primary-400 bg-primary-50 px-2 py-0.5 rounded">📦 {{ currentSourceLabel }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            class="flex items-center gap-1.5 px-3 py-1.5 text-[0.8rem] font-medium border border-primary-200 bg-white text-primary-600 rounded-[6px] cursor-pointer transition-colors hover:bg-blue-50 hover:border-blue-300"
+            @click="openSourceDialog"
+          >
+            <span>{{ t('plugins.market.manageSources') }}</span>
+          </button>
+          <button
+            class="flex items-center gap-1.5 px-3 py-1.5 text-[0.8rem] font-medium border border-primary-200 bg-white text-primary-600 rounded-[6px] cursor-pointer transition-colors hover:bg-blue-50 hover:border-blue-300 disabled:opacity-60 disabled:cursor-wait"
+            :disabled="loading"
+            @click="() => handleRefresh()"
+          >
+            <span>{{ loading ? t('plugins.market.refreshing') : t('plugins.market.refreshList') }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 市场源管理弹窗 -->
+      <div v-if="showSourceDialog" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50" @click.self="showSourceDialog = false">
+        <div class="bg-white rounded-[12px] shadow-2xl w-[520px] max-w-[90vw] max-h-[80vh] overflow-hidden flex flex-col">
+          <div class="px-5 py-3 border-b border-primary-100 flex items-center justify-between">
+            <span class="font-bold text-primary-900">{{ t('plugins.market.manageSources') }}</span>
+            <button class="text-primary-400 hover:text-primary-600 text-lg cursor-pointer" @click="showSourceDialog = false">✕</button>
+          </div>
+
+          <div class="px-5 py-3 flex-1 overflow-y-auto">
+            <!-- 源列表 -->
+            <div v-if="marketSources.length > 0" class="flex flex-col gap-2 mb-4">
+              <div
+                v-for="src in marketSources"
+                :key="src.id"
+                class="flex items-center gap-3 p-3 rounded-[8px] border transition-colors"
+                :class="preferredMarketSourceId === src.id || (!preferredMarketSourceId && src.id === 'gh-proxy')
+                  ? 'border-blue-300 bg-blue-50'
+                  : 'border-primary-100 hover:border-primary-200 bg-white'"
+              >
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="font-medium text-primary-900 text-[0.88rem] truncate">{{ src.label }}</span>
+                    <span v-if="src.builtin" class="text-[0.65rem] text-blue-500 bg-blue-100 px-1.5 py-0.5 rounded">内置</span>
+                    <span v-if="preferredMarketSourceId === src.id || (!preferredMarketSourceId && src.id === 'gh-proxy')" class="text-[0.65rem] text-green-600 bg-green-100 px-1.5 py-0.5 rounded">当前</span>
+                  </div>
+                  <div class="text-[0.72rem] text-primary-400 truncate mt-0.5">{{ src.url }}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button
+                    v-if="preferredMarketSourceId !== src.id && !(preferredMarketSourceId === null && src.id === 'gh-proxy')"
+                    class="px-2 py-1 text-[0.72rem] bg-blue-500 text-white border-none rounded cursor-pointer hover:bg-blue-600"
+                    @click="handleSelectMarketSource(src.id)"
+                  >{{ t('plugins.market.useThisSource') }}</button>
+                  <button
+                    v-if="!src.builtin"
+                    class="px-2 py-1 text-[0.72rem] bg-red-500 text-white border-none rounded cursor-pointer hover:bg-red-600"
+                    @click="handleRemoveMarketSource(src.id)"
+                  >{{ t('plugins.market.delete') }}</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 添加新源 -->
+            <div class="border-t border-primary-100 pt-3">
+              <div class="text-[0.8rem] font-medium text-primary-600 mb-2">{{ t('plugins.market.addCustomSource') }}</div>
+              <div class="flex flex-col gap-2">
+                <input
+                  v-model="newSourceLabel"
+                  :placeholder="t('plugins.market.sourceLabelPlaceholder')"
+                  class="w-full text-[0.82rem] border border-primary-200 rounded px-3 py-2 bg-white outline-none focus:border-blue-400"
+                />
+                <input
+                  v-model="newSourceUrl"
+                  :placeholder="t('plugins.market.sourceUrlPlaceholder')"
+                  class="w-full text-[0.82rem] border border-primary-200 rounded px-3 py-2 bg-white outline-none focus:border-blue-400"
+                />
+                <button
+                  class="px-3 py-1.5 text-[0.8rem] font-medium bg-green-500 text-white border-none rounded cursor-pointer hover:bg-green-600 disabled:opacity-50 disabled:cursor-wait"
+                  :disabled="savingSourceList || !newSourceLabel.trim() || !newSourceUrl.trim()"
+                  @click="handleAddMarketSource"
+                >
+                  {{ t('plugins.market.addSource') }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- 下载源偏好切换 -->
@@ -146,6 +226,13 @@ defineProps<{ isActive: boolean }>()
 
 // ========== 类型定义 ==========
 
+interface MarketSource {
+  id: string
+  label: string
+  url: string
+  builtin: boolean
+}
+
 interface DownloadSource {
   label: string
   url: string
@@ -189,12 +276,29 @@ const installStatus = reactive<Record<string, InstallStatus>>({})
 const downloadingProgress = reactive<Record<string, ProgressInfo>>({})
 const selectedSources = reactive<Record<string, string>>({})
 
+// 插件市场源管理
+const marketSources = ref<MarketSource[]>([])
+const preferredMarketSourceId = ref<string | null>(null)
+const showSourceDialog = ref(false)
+const newSourceLabel = ref('')
+const newSourceUrl = ref('')
+const savingSourceList = ref(false)
+
+// 当前选中的市场源（计算属性）
+const currentMarketSource = computed(() => {
+  if (preferredMarketSourceId.value) {
+    return marketSources.value.find(s => s.id === preferredMarketSourceId.value)
+  }
+  return marketSources.value.find(s => s.id === 'gh-proxy')
+    || marketSources.value[0]
+})
+const currentIndexUrl = computed(() => currentMarketSource.value?.url || '')
+const currentSourceLabel = computed(() => currentMarketSource.value?.label || '')
+
 // 下载源偏好
 const preferredSource = ref('')
 const savingSource = ref(false)
 const availableLabels = ['Github', 'Github Proxy']
-
-const INDEX_URL = 'https://gh-proxy.com/https://raw.githubusercontent.com/yunend/openvue-plugins/plugins-data/plugins-index.json'
 
 // ========== 方法 ==========
 
@@ -277,13 +381,87 @@ function applyPreferredSourceToAll() {
   }
 }
 
+/// 获取插件市场源列表
+async function loadMarketSources() {
+  try {
+    const { invoke } = window.__TAURI__.core
+    const result = await invoke('get_market_sources') as { sources: MarketSource[]; preferredId: string | null }
+    marketSources.value = result.sources
+    preferredMarketSourceId.value = result.preferredId
+  } catch (e: any) {
+    console.error('加载市场源列表失败:', e)
+  }
+}
+
+function openSourceDialog() {
+  newSourceLabel.value = ''
+  newSourceUrl.value = ''
+  showSourceDialog.value = true
+}
+
+async function handleSelectMarketSource(id: string) {
+  if (savingSourceList.value) return
+  savingSourceList.value = true
+  try {
+    const { invoke } = window.__TAURI__.core
+    const result = await invoke('set_preferred_market_source', { id }) as { sources: MarketSource[]; preferredId: string | null }
+    marketSources.value = result.sources
+    preferredMarketSourceId.value = result.preferredId
+    showToast(t('plugins.market.sourceSwitched', { source: currentSourceLabel.value }), 'success')
+    if (currentIndexUrl.value) await fetchAll(true)
+  } catch (e: any) {
+    showToast(t('plugins.market.sourceSwitchFailed', { msg: e.message || String(e) }), 'error')
+  } finally {
+    savingSourceList.value = false
+  }
+}
+
+async function handleAddMarketSource() {
+  if (savingSourceList.value) return
+  savingSourceList.value = true
+  try {
+    const { invoke } = window.__TAURI__.core
+    const result = await invoke('add_market_source', { label: newSourceLabel.value.trim(), url: newSourceUrl.value.trim() }) as { sources: MarketSource[]; preferredId: string | null }
+    marketSources.value = result.sources
+    preferredMarketSourceId.value = result.preferredId
+    newSourceLabel.value = ''
+    newSourceUrl.value = ''
+    showToast(t('plugins.market.sourceAdded'), 'success')
+  } catch (e: any) {
+    showToast(t('plugins.market.sourceAddFailed', { msg: e.message || String(e) }), 'error')
+  } finally {
+    savingSourceList.value = false
+  }
+}
+
+async function handleRemoveMarketSource(id: string) {
+  if (savingSourceList.value) return
+  savingSourceList.value = true
+  try {
+    const { invoke } = window.__TAURI__.core
+    const result = await invoke('remove_market_source', { id }) as { sources: MarketSource[]; preferredId: string | null }
+    marketSources.value = result.sources
+    preferredMarketSourceId.value = result.preferredId
+    showToast(t('plugins.market.sourceDeleted'), 'info')
+  } catch (e: any) {
+    showToast(t('plugins.market.sourceDeleteFailed', { msg: e.message || String(e) }), 'error')
+  } finally {
+    savingSourceList.value = false
+  }
+}
+
 /// 获取插件市场数据 + 安装状态
 async function fetchAll(showSuccessToast = false) {
+  if (!currentIndexUrl.value) {
+    error.value = t('plugins.market.noSourceAvailable')
+    loading.value = false
+    return
+  }
   loading.value = true
   error.value = ''
   try {
     const { invoke } = window.__TAURI__.core
-    const data = await invoke('fetch_plugins_index', { url: INDEX_URL }) as PluginMeta[]
+    const data = await invoke('fetch_plugins_index', { url: currentIndexUrl.value }) as PluginMeta[]
     plugins.value = data
 
     // 先加载用户偏好
@@ -430,6 +608,7 @@ let unlistenProgress: (() => void) | null = null
 let unlistenInstalled: (() => void) | null = null
 
 onMounted(async () => {
+  await loadMarketSources()
   fetchAll()
 
   // 使用 Tauri 的 listen() 监听后端事件

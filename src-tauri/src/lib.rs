@@ -86,6 +86,10 @@ pub fn run() {
             commands::uninstall_plugin_command,
             commands::check_plugin_update_command,
             commands::get_plugins_install_status,
+            commands::get_market_sources,
+            commands::add_market_source,
+            commands::remove_market_source,
+            commands::set_preferred_market_source,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

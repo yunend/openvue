@@ -113,6 +113,34 @@ pub struct PluginMeta {
     pub published_at: String,
 }
 
+// ========== 插件市场源 ==========
+
+/// 插件市场索引源定义
+#[derive(Debug, Deserialize, Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct MarketSource {
+    /// 唯一标识，如 "official" / "gh-proxy" / 用户自定义 UUID
+    pub id: String,
+    /// 显示名称，如 "官方仓库" / "GitHub 镜像"
+    pub label: String,
+    /// 插件索引 JSON 的 URL
+    pub url: String,
+    /// 是否为内置源（内置源不可删除，但可切换）
+    #[serde(default)]
+    pub builtin: bool,
+}
+
+impl Default for MarketSource {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            label: String::new(),
+            url: String::new(),
+            builtin: false,
+        }
+    }
+}
+
 // ========== 用户偏好状态 ==========
 
 /// plugins_state.json 结构（只存用户偏好，不存插件元信息）
@@ -125,6 +153,29 @@ pub struct PluginsState {
     /// 用户偏好的下载源标签
     #[serde(default)]
     pub preferred_download_source_label: Option<String>,
+    /// 插件市场源列表（内置 2 个 + 用户自定义）
+    #[serde(default = "default_market_sources")]
+    pub market_sources: Vec<MarketSource>,
+    /// 当前选中的市场源 id
+    #[serde(default)]
+    pub preferred_market_source_id: Option<String>,
+}
+
+fn default_market_sources() -> Vec<MarketSource> {
+    vec![
+        MarketSource {
+            id: "official".to_string(),
+            label: "官方仓库 (GitHub)".to_string(),
+            url: "https://raw.githubusercontent.com/yunend/openvue-plugins/plugins-data/plugins-index.json".to_string(),
+            builtin: true,
+        },
+        MarketSource {
+            id: "gh-proxy".to_string(),
+            label: "GitHub 镜像 (gh-proxy)".to_string(),
+            url: "https://gh-proxy.com/https://raw.githubusercontent.com/yunend/openvue-plugins/plugins-data/plugins-index.json".to_string(),
+            builtin: true,
+        },
+    ]
 }
 
 impl PluginsState {

@@ -12,7 +12,7 @@ pub mod download;
 
 // ========== 重新导出公共 API ==========
 
-pub use types::{PluginMeta, PluginsConfig, PluginsState};
+pub use types::{MarketSource, PluginMeta, PluginsConfig, PluginsState};
 
 pub use state::{load_plugins_state, save_plugins_state};
 

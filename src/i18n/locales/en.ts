@@ -135,7 +135,22 @@ const en = {
       refreshList: '🔄 Refresh List',
       refreshing: 'Refreshing...',
       refreshSuccess: '✅ Fetched latest status for {count} plugins',
-      refreshFailed: '❌ Refresh failed: {msg}'
+      refreshFailed: '❌ Refresh failed: {msg}',
+      // Market source management
+      manageSources: '📦 Manage Sources',
+      useThisSource: 'Use This',
+      addCustomSource: '➕ Add Custom Source',
+      sourceLabelPlaceholder: 'e.g. My Private Repo',
+      sourceUrlPlaceholder: 'https://your-server.com/plugins-index.json',
+      addSource: 'Add',
+      delete: 'Delete',
+      sourceSwitched: '✅ Switched to: {source}',
+      sourceSwitchFailed: '❌ Switch failed: {msg}',
+      sourceAdded: '✅ Market source added',
+      sourceAddFailed: '❌ Add failed: {msg}',
+      sourceDeleted: '🗑️ Market source deleted',
+      sourceDeleteFailed: '❌ Delete failed: {msg}',
+      noSourceAvailable: 'No plugin market source available'
     }
   },
   about: {
