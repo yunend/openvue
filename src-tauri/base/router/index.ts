@@ -1,5 +1,5 @@
 // src-tauri/static/router/index.ts
-import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import MainView from '../views/MainView.vue'
 import UploadView from '../views/UploadView.vue'
 
@@ -9,7 +9,7 @@ const routes: RouteRecordRaw[] = [
 ]
 
 const router = createRouter({
-  history: createWebHashHistory(),
+  history: createWebHistory(),
   routes,
 })
 

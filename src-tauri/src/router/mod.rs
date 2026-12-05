@@ -105,7 +105,7 @@ pub fn create_router(
         .nest_service(
             "/",
             ServeDir::new(&base_dir)
-                .fallback(ServeFile::new(base_dir.join("404.html"))),
+                .fallback(ServeFile::new(base_dir.join("index.html"))),
         )
         .layer(CompressionLayer::new())
         .layer(middleware::from_fn(add_security_headers))
