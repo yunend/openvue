@@ -167,7 +167,7 @@ pub struct PluginsState {
     pub custom_download_sources: Vec<DownloadSource>,
 }
 
-fn default_market_sources() -> Vec<MarketSource> {
+pub fn default_market_sources() -> Vec<MarketSource> {
     vec![
         MarketSource {
             id: "official".to_string(),
@@ -184,18 +184,25 @@ fn default_market_sources() -> Vec<MarketSource> {
     ]
 }
 
-fn default_download_sources() -> Vec<DownloadSource> {
+pub fn default_download_sources() -> Vec<DownloadSource> {
     vec![
+        // label 与市场数据中的 downloadSources label 对齐
         DownloadSource {
-            label: "GitHub Release".to_string(),
-            url: String::new(),
+            label: "GitHub".to_string(),
+            url: String::new(), // 空 = 直接用市场给的原始 URL
             priority: 1,
             builtin: true,
         },
         DownloadSource {
-            label: "Gitee Release".to_string(),
-            url: String::new(),
+            label: "Github Proxy".to_string(),
+            url: String::new(), // 空 = 直接用市场给的原始 URL
             priority: 2,
+            builtin: true,
+        },
+        DownloadSource {
+            label: "Gitee Release".to_string(),
+            url: String::new(), // 用户填 Gitee base URL 后自动重写
+            priority: 3,
             builtin: true,
         },
     ]

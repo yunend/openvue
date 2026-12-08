@@ -163,7 +163,19 @@ const zh = {
       downloadSourceAdded: '✅ 下载源 [{name}] 添加成功',
       downloadSourceDeleted: '🗑️ 下载源 [{name}] 已删除',
       downloadSourceDeleteConfirm: '确认删除下载源「{label}」吗？',
-      downloadSourceFailed: '❌ 操作失败: {msg}'
+      downloadSourceFailed: '❌ 操作失败: {msg}',
+      save: '保存',
+      editUrlButton: '编辑URL',
+      cancelEdit: '取消',
+      urlConfigured: 'URL已配置',
+      noUrl: '(无 URL)',
+      builtinNoUrlHint: '(点击右侧「编辑」填写自定义 URL)',
+      baseUrlHint: '💡 提示：可以填 base URL（如 https://gitee.com/xxx/releases/download），系统会自动拼上版本号和文件名',
+      editPlaceholderGitee: 'https://gitee.com/你的组织/你的插件仓库/releases/download',
+      editPlaceholderGithub: 'https://github.com/你的组织/你的插件仓库/releases/download',
+      editPlaceholderGeneric: '输入完整下载 URL 或 base URL',
+      sourceUrlSaved: '✓ 下载源 [{label}] URL 已更新',
+      sourceUrlSaveFailed: '保存失败: {msg}'
     }
   },
   about: {

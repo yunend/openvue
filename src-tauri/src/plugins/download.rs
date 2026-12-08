@@ -29,8 +29,57 @@ pub type ProgressCallback = Arc<dyn Fn(DownloadProgress) + Send + Sync + 'static
 
 // ========== 下载源选择 ==========
 
+/// 智能 URL 重写：把 base URL + 市场源的相对路径拼接
+/// base_url 可以是两种形式:
+///   A. https://gitee.com/wangwangqin523/openvue-plugins/releases/download  (已包含 releases/download)
+///   B. https://gitee.com/wangwangqin523/openvue-plugins                   (只到 repo)
+/// original_url 形如: https://github.com/yunend/openvue-plugins/releases/download/v1.0.16/office-vue-1.1.0.zip
+/// 提取 original_url 中 releases/download 之后的相对路径拼到 base_url 上
+fn rewrite_url(base_url: &str, original_url: &str) -> Option<String> {
+    let base = sanitize_url(base_url);
+    let original = sanitize_url(original_url);
+
+    // 从原始 URL 提取 releases/download 之后的相对路径
+    // 如 original = .../v1.0.16/office-vue-1.1.0.zip
+    let rel_path: String = if let Ok(parsed) = reqwest::Url::parse(&original) {
+        let path = parsed.path(); // /yunend/openvue-plugins/releases/download/v1.0.16/office-vue-1.1.0.zip
+        if let Some(pos) = path.find("/releases/download") {
+            path[pos + "/releases/download".len()..].to_string() // /v1.0.16/office-vue-1.1.0.zip
+        } else {
+            // 没有 releases/download，直接取最后一段
+            original.rfind('/').map(|p| original[p..].to_string()).unwrap_or_default()
+        }
+    } else {
+        return None;
+    };
+
+    if rel_path.is_empty() {
+        return None;
+    }
+
+    let base_trimmed = base.trim_end_matches('/');
+
+    // 判断 base 是否已包含 /releases/download
+    let base_lower = base_trimmed.to_lowercase();
+    let result = if base_lower.contains("/releases/download") {
+        // 形式 A: base 已到 releases/download，直接拼 rel
+        format!("{}{}", base_trimmed, rel_path)
+    } else {
+        // 形式 B: base 只到 repo，补上 releases/download
+        format!("{}/releases/download{}", base_trimmed, rel_path)
+    };
+
+    Some(result)
+}
+
+/// 判断 URL 是否为 base URL（不以常见压缩包扩展名结尾）
+fn is_base_url(url: &str) -> bool {
+    let lower = url.to_lowercase();
+    !lower.ends_with(".zip") && !lower.ends_with(".tar.gz") && !lower.ends_with(".tar.xz") && !lower.ends_with(".tgz")
+}
+
 /// 根据用户偏好和 priority 选择下载 URL
-/// 优先级：用户自定义源(url) → preferredDownloadSourceLabel → priority
+/// 优先级：preferred_download_source_label → priority
 pub fn resolve_download_url(
     sources: &[DownloadSource],
     state: &PluginsState,
@@ -39,41 +88,118 @@ pub fn resolve_download_url(
         return Err("插件没有可用的下载源 / No download source available for this plugin".to_string());
     }
 
-    // 0. 合并：用户自定义源优先覆盖市场给的同 label 源
-    //    用户自定义源 url 非空时才覆盖
+    // 市场原始源（用于 URL 重写时提取路径）
+    let market_original = sources.to_vec();
+    // 找一个有完整 URL 的市场源作为重写参考（优先 GitHub）
+    let reference_url = market_original.iter()
+        .find(|s| !s.url.trim().is_empty())
+        .map(|s| sanitize_url(&s.url));
+
+    println!("🔍 resolve_download_url 开始:");
+    println!("   市场源 labels+urls: {:?}", market_original.iter().map(|s| (s.label.clone(), s.url.clone())).collect::<Vec<_>>());
+    println!("   偏好 label: {:?}", state.preferred_download_source_label);
+    println!("   自定义源 labels+urls: {:?}", state.custom_download_sources.iter().map(|s| (s.label.clone(), s.url.clone(), s.builtin)).collect::<Vec<_>>());
+
+    // 0. 合并：所有自定义源都进 merged（包括空 URL 的！）
+    //    空 URL 的源后面会作为偏好目标但需要提示用户配置
     let merged: Vec<DownloadSource> = {
-        let mut merged = sources.to_vec();
+        let mut merged = market_original.clone();
         for custom in &state.custom_download_sources {
-            if custom.url.is_empty() {
-                continue;
-            }
             if let Some(existing) = merged.iter_mut().find(|s| s.label == custom.label) {
-                // 同 label → 用用户自定义的 url 覆盖
-                existing.url = custom.url.clone();
+                // 同 label → 如果 custom 有 URL 就覆盖
+                if !custom.url.trim().is_empty() {
+                    println!("   🔁 覆盖 [{}] URL: {} → {}", custom.label, existing.url, custom.url);
+                    existing.url = custom.url.clone();
+                } else {
+                    println!("   🔁 覆盖 [{}]（custom url 为空，保留原有 URL）", custom.label);
+                }
             } else {
-                // 新 label → 追加
+                // 新 label → 追加（不管 url 是否为空）
+                println!("   ➕ 追加 [{}] url={:?}", custom.label, custom.url);
                 merged.push(custom.clone());
             }
         }
         merged
     };
+    println!("   合并后所有 labels: {:?}", merged.iter().map(|s| (s.label.clone(), s.url.clone())).collect::<Vec<_>>());
 
-    // 1. 如果用户有偏好标签，先用它
+    // 1. 如果用户有偏好标签，优先尝试
     if let Some(ref preferred) = state.preferred_download_source_label {
         if let Some(source) = merged.iter().find(|s| s.label == *preferred) {
-            return Ok((source.label.clone(), source.url.clone()));
+            // 找到偏好源！先检查 URL 是否有效
+            if source.url.trim().is_empty() {
+                return Err(format!(
+                    "❌ 下载源 [{}] 的 URL 未配置！\n\
+                     请在插件市场点击【管理下载源】，给 [{}] 填写下载地址。\n\
+                     对于 Gitee Release，格式示例：\n\
+                     https://gitee.com/wangwangqin523/openvue-plugins/releases/download",
+                    preferred, preferred
+                ));
+            }
+
+            // URL 有效，处理（base URL 重写 或 完整 URL 直用）
+            let url = if is_base_url(&source.url) {
+                match &reference_url {
+                    Some(ref orig) => {
+                        match rewrite_url(&source.url, orig) {
+                            Some(rewritten) => rewritten,
+                            None => {
+                                println!("⚠️ URL 重写失败，直接使用 base URL: {}", source.url);
+                                source.url.clone()
+                            }
+                        }
+                    }
+                    None => source.url.clone(),
+                }
+            } else {
+                source.url.clone()
+            };
+            println!("🎯 ✅ 用户偏好下载源 [{}]: {} → {}", source.label, source.url, url);
+            return Ok((source.label.clone(), url));
         }
+        println!("⚠️ 用户偏好下载源 [{}] 不在可用列表，回退自动选择", preferred);
     }
 
-    // 2. 按 priority 排序（优先选 priority 最小的）
-    let mut sorted: Vec<&DownloadSource> = merged.iter().collect();
-    sorted.sort_by_key(|s| s.priority);
+    // 2. 按 priority 排序自动选择
+    let mut sorted: Vec<&DownloadSource> = merged
+        .iter()
+        .filter(|s| !s.url.trim().is_empty())
+        .collect();
 
+    if sorted.is_empty() {
+        let all_labels: Vec<&str> = merged.iter().map(|s| s.label.as_str()).collect();
+        return Err(format!(
+            "没有有效的下载源，请在设置中配置下载源 URL (sources: {:?})",
+            all_labels
+        ));
+    }
+
+    sorted.sort_by_key(|s| s.priority);
     let best = sorted[0];
-    Ok((best.label.clone(), best.url.clone()))
+
+    let url = if is_base_url(&best.url) {
+        match &reference_url {
+            Some(ref orig) => rewrite_url(&best.url, orig).unwrap_or_else(|| best.url.clone()),
+            None => best.url.clone(),
+        }
+    } else {
+        best.url.clone()
+    };
+
+    println!("📥 自动选择下载源 [{}]: {}", best.label, url);
+    Ok((best.label.clone(), url))
 }
 
 // ========== 下载 ==========
+
+/// 清理 URL：去除反引号、空白字符等，确保格式有效
+fn sanitize_url(url: &str) -> String {
+    url.trim()
+        .trim_matches('`')
+        .trim_matches('"')
+        .trim()
+        .to_string()
+}
 
 /// 下载 ZIP 文件到本地临时路径，通过回调报告进度
 pub async fn download_zip(
@@ -83,10 +209,29 @@ pub async fn download_zip(
     progress: ProgressCallback,
     cancel_flag: Arc<AtomicBool>,
 ) -> Result<(), String> {
-    let client = reqwest::Client::new();
+    let clean_url = sanitize_url(url);
+    
+    // 验证 URL 有效性
+    if clean_url.is_empty() {
+        return Err("下载 URL 为空 / Download URL is empty".to_string());
+    }
+    if let Err(e) = reqwest::Url::parse(&clean_url) {
+        return Err(format!(
+            "下载 URL 格式无效 / Invalid download URL: {} (raw: {:?})",
+            e, url
+        ));
+    }
+    
+    println!("🔗 开始下载 [{}]: {}", plugin_id, clean_url);
+    
+    let client = reqwest::Client::builder()
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36")
+        .connect_timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| format!("创建 HTTP 客户端失败: {}", e))?;
 
     let resp = client
-        .get(url)
+        .get(&clean_url)
         .send()
         .await
         .map_err(|e| format!("下载请求失败 / Download request failed: {}", e))?;

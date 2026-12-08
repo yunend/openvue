@@ -163,7 +163,19 @@ const en = {
       downloadSourceAdded: '✅ Download source [{name}] added',
       downloadSourceDeleted: '🗑️ Download source [{name}] deleted',
       downloadSourceDeleteConfirm: 'Delete download source "{label}"?',
-      downloadSourceFailed: '❌ Operation failed: {msg}'
+      downloadSourceFailed: '❌ Operation failed: {msg}',
+      save: 'Save',
+      editUrlButton: 'Edit URL',
+      cancelEdit: 'Cancel',
+      urlConfigured: 'URL Configured',
+      noUrl: '(No URL)',
+      builtinNoUrlHint: '(Click Edit on the right to set custom URL)',
+      baseUrlHint: '💡 Tip: Enter a base URL (e.g. https://gitee.com/xxx/releases/download), version and filename will be auto-appended',
+      editPlaceholderGitee: 'https://gitee.com/your-org/your-plugin-repo/releases/download',
+      editPlaceholderGithub: 'https://github.com/your-org/your-plugin-repo/releases/download',
+      editPlaceholderGeneric: 'Enter full download URL or base URL',
+      sourceUrlSaved: '✓ Source [{label}] URL updated',
+      sourceUrlSaveFailed: 'Save failed: {msg}'
     }
   },
   about: {

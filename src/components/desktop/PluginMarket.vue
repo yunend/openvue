@@ -97,24 +97,18 @@
         <span class="text-[0.82rem] text-primary-500 font-medium">{{ t('plugins.market.globalSource') }}</span>
         <div class="flex gap-1 bg-white border border-primary-200 rounded-[8px] overflow-hidden">
           <button
-            v-for="src in downloadSources.filter(s => !s.url || s.builtin)"
+            v-for="src in downloadSources"
             :key="src.label"
             class="px-4 py-1.5 text-[0.82rem] font-medium border-none cursor-pointer transition-colors"
             :class="preferredSource === src.label
-              ? 'bg-blue-500 text-white'
+              ? (src.builtin ? 'bg-blue-500 text-white' : 'bg-green-500 text-white')
               : 'bg-transparent text-primary-600 hover:bg-primary-50'"
+            :title="src.url || '(未配置 URL) 点击管理下载源设置'"
             @click="setPreferredSource(src.label)"
-          >{{ src.label }}</button>
-          <button
-            v-for="src in downloadSources.filter(s => s.url && !s.builtin)"
-            :key="src.label"
-            class="px-4 py-1.5 text-[0.82rem] font-medium border-none cursor-pointer transition-colors border-l border-primary-200"
-            :class="preferredSource === src.label
-              ? 'bg-green-500 text-white'
-              : 'bg-transparent text-primary-600 hover:bg-green-50'"
-            @click="setPreferredSource(src.label)"
-            title="{{ src.url }}"
-          >🆕 {{ src.label }}</button>
+          >
+            {{ src.builtin ? src.label : '🆕 ' + src.label }}
+            <span v-if="src.url" class="ml-1 text-[0.65rem] opacity-70">{{ src.builtin ? '✓' : '' }}</span>
+          </button>
         </div>
         <button
           class="px-2 py-1 text-[0.75rem] text-primary-500 border border-primary-200 rounded cursor-pointer hover:bg-blue-50 hover:border-blue-300"
@@ -136,31 +130,60 @@
               <div
                 v-for="src in downloadSources"
                 :key="src.label"
-                class="flex items-center gap-3 p-3 rounded-[8px] border transition-colors"
+                class="p-3 rounded-[8px] border transition-colors"
                 :class="preferredSource === src.label
                   ? 'border-blue-300 bg-blue-50'
                   : 'border-primary-100 hover:border-primary-200 bg-white'"
               >
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="font-medium text-primary-900 text-[0.88rem] truncate">{{ src.label }}</span>
-                    <span v-if="src.builtin" class="text-[0.65rem] text-blue-500 bg-blue-100 px-1.5 py-0.5 rounded">{{ t('plugins.market.downloadSourceBuiltin') }}</span>
-                    <span v-if="preferredSource === src.label" class="text-[0.65rem] text-green-600 bg-green-100 px-1.5 py-0.5 rounded">{{ t('plugins.market.downloadSourceCurrent') }}</span>
+                <div class="flex items-center gap-3">
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="font-medium text-primary-900 text-[0.88rem] truncate">{{ src.label }}</span>
+                      <span v-if="src.builtin" class="text-[0.65rem] text-blue-500 bg-blue-100 px-1.5 py-0.5 rounded">{{ t('plugins.market.downloadSourceBuiltin') }}</span>
+                      <span v-if="preferredSource === src.label" class="text-[0.65rem] text-green-600 bg-green-100 px-1.5 py-0.5 rounded">{{ t('plugins.market.downloadSourceCurrent') }}</span>
+                      <span v-if="src.url" class="text-[0.65rem] text-green-600 bg-green-100 px-1.5 py-0.5 rounded">✓ {{ t('plugins.market.urlConfigured') }}</span>
+                    </div>
+                    <div v-if="editingSourceLabel !== src.label" class="text-[0.72rem] text-primary-400 truncate mt-0.5">
+                      {{ src.url || (src.builtin ? t('plugins.market.builtinNoUrlHint') : t('plugins.market.noUrl')) }}
+                    </div>
                   </div>
-                  <div v-if="src.url" class="text-[0.72rem] text-primary-400 truncate mt-0.5">{{ src.url }}</div>
-                  <div v-else class="text-[0.72rem] text-primary-300 truncate mt-0.5">({{ t('plugins.market.useDefaultFromMarket') }})</div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button
+                      v-if="preferredSource !== src.label"
+                      class="px-2 py-1 text-[0.72rem] bg-blue-500 text-white border-none rounded cursor-pointer hover:bg-blue-600"
+                      @click="setPreferredSource(src.label)"
+                    >{{ t('plugins.market.useThisSource') }}</button>
+                    <button
+                      class="px-2 py-1 text-[0.72rem] border-none rounded cursor-pointer"
+                      :class="editingSourceLabel === src.label ? 'bg-gray-400 text-white hover:bg-gray-500' : 'bg-amber-500 text-white hover:bg-amber-600'"
+                      @click="startEditSource(src)"
+                    >{{ editingSourceLabel === src.label ? t('plugins.market.cancelEdit') : t('plugins.market.editUrlButton') }}</button>
+                    <button
+                      v-if="!src.builtin"
+                      class="px-2 py-1 text-[0.72rem] bg-red-500 text-white border-none rounded cursor-pointer hover:bg-red-600"
+                      @click="handleRemoveDownloadSource(src.label)"
+                    >{{ t('plugins.market.delete') }}</button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button
-                    v-if="preferredSource !== src.label"
-                    class="px-2 py-1 text-[0.72rem] bg-blue-500 text-white border-none rounded cursor-pointer hover:bg-blue-600"
-                    @click="setPreferredSource(src.label)"
-                  >{{ t('plugins.market.useThisSource') }}</button>
-                  <button
-                    v-if="!src.builtin"
-                    class="px-2 py-1 text-[0.72rem] bg-red-500 text-white border-none rounded cursor-pointer hover:bg-red-600"
-                    @click="handleRemoveDownloadSource(src.label)"
-                  >{{ t('plugins.market.delete') }}</button>
+                <!-- 内联编辑框 -->
+                <div v-if="editingSourceLabel === src.label" class="mt-2 pt-2 border-t border-primary-100">
+                  <div class="flex gap-2">
+                    <input
+                      v-model="editingSourceUrl"
+                      type="text"
+                      :placeholder="getEditPlaceholder(src.label)"
+                      class="flex-1 text-[0.8rem] border border-primary-200 rounded px-2 py-1.5 bg-white outline-none focus:border-blue-400"
+                      @keyup.enter="saveEditSource"
+                    />
+                    <button
+                      class="px-3 py-1 text-[0.72rem] bg-green-500 text-white border-none rounded cursor-pointer hover:bg-green-600 disabled:opacity-50"
+                      :disabled="savingDownloadSource || !editingSourceUrl.trim()"
+                      @click="saveEditSource"
+                    >{{ t('plugins.market.save') }}</button>
+                  </div>
+                  <div class="text-[0.68rem] text-primary-400 mt-1">
+                    💡 {{ t('plugins.market.baseUrlHint') }}
+                  </div>
                 </div>
               </div>
             </div>
@@ -227,19 +250,7 @@
             <span v-if="p.sizeBytes">{{ t('plugins.market.sizeInfo', { size: formatSize(p.sizeBytes), format: p.archiveFormat || 'zip' }) }}</span>
           </div>
 
-          <!-- 下载源选择 -->
-          <div v-if="p.downloadSources && p.downloadSources.length > 0" class="flex items-center gap-2">
-            <span class="text-[0.75rem] text-primary-500 shrink-0">{{ t('plugins.market.selectSource') }}</span>
-            <select
-              v-model="selectedSources[p.id]"
-              class="flex-1 text-[0.8rem] border border-primary-200 rounded px-2 py-1 bg-white text-primary-800 outline-none focus:border-blue-400"
-            >
-              <option v-for="ds in p.downloadSources" :key="ds.label" :value="ds.label">
-                {{ ds.label }}{{ ds.priority === 1 ? t('plugins.market.downloadPrioritySuffix') : '' }}
-              </option>
-            </select>
-          </div>
-          <div v-else class="text-[0.75rem] text-red-400">{{ t('plugins.market.noSource') }}</div>
+
 
           <!-- 下载进度条 -->
           <div v-if="downloadingProgress[p.id]" class="flex flex-col gap-1">
@@ -354,7 +365,6 @@ const error = ref('')
 const plugins = ref<PluginMeta[]>([])
 const installStatus = reactive<Record<string, InstallStatus>>({})
 const downloadingProgress = reactive<Record<string, ProgressInfo>>({})
-const selectedSources = reactive<Record<string, string>>({})
 
 // 插件市场源管理
 const marketSources = ref<MarketSource[]>([])
@@ -383,8 +393,49 @@ const showDownloadSourceDialog = ref(false)
 const newDownloadLabel = ref('')
 const newDownloadUrl = ref('')
 const savingDownloadSource = ref(false)
+const editingSourceLabel = ref('')  // 当前正在编辑 URL 的下载源 label
+const editingSourceUrl = ref('')    // 正在编辑中的 URL 值
 
 // ========== 方法 ==========
+
+/// 开始编辑某个下载源的 URL（内置/自定义都可以）
+function startEditSource(src: DownloadSource) {
+  if (editingSourceLabel.value === src.label) {
+    editingSourceLabel.value = ''
+    editingSourceUrl.value = ''
+  } else {
+    editingSourceLabel.value = src.label
+    editingSourceUrl.value = src.url || ''
+  }
+}
+
+/// 根据 label 返回编辑框 placeholder
+function getEditPlaceholder(label: string): string {
+  if (label === 'Gitee Release') return t('plugins.market.editPlaceholderGitee')
+  if (label.includes('GitHub')) return t('plugins.market.editPlaceholderGithub')
+  return t('plugins.market.editPlaceholderGeneric')
+}
+
+/// 保存编辑后的下载源 URL
+async function saveEditSource() {
+  const label = editingSourceLabel.value.trim()
+  const url = editingSourceUrl.value.trim()
+  if (!label || !url) return
+
+  savingDownloadSource.value = true
+  try {
+    const { invoke } = window.__TAURI__.core
+    await invoke('add_custom_download_source', { label, url })
+    await loadDownloadSources()
+    showToast(t('plugins.market.sourceUrlSaved', { label }), 'success')
+    editingSourceLabel.value = ''
+    editingSourceUrl.value = ''
+  } catch (e: any) {
+    showToast(t('plugins.market.sourceUrlSaveFailed', { msg: e.message || e }), 'error')
+  } finally {
+    savingDownloadSource.value = false
+  }
+}
 
 /// 判断插件是否需要更新
 function needsUpdate(id: string): boolean {
@@ -426,9 +477,27 @@ async function loadDownloadSources() {
       sources: { label: string; url: string; builtin: boolean; priority: number }[]
       preferredLabel: string | null
     }
-    downloadSources.value = result.sources
-    // 如果偏好源不在列表里了（可能被删除），清空
-    if (preferredSource.value && !result.sources.some(s => s.label === preferredSource.value)) {
+    // 去重！同 label 只保留一个（避免渲染重复按钮）
+    const seenLabels = new Set<string>()
+    const deduped = result.sources.filter(s => {
+      if (seenLabels.has(s.label)) {
+        console.warn('[DEBUG] loadDownloadSources: 发现重复 label，移除:', s.label)
+        return false
+      }
+      seenLabels.add(s.label)
+      return true
+    })
+    if (deduped.length !== result.sources.length) {
+      console.warn('[DEBUG] 去重前:', result.sources.map(s => s.label), '去重后:', deduped.map(s => s.label))
+    }
+    downloadSources.value = deduped
+    
+    console.log('[DEBUG] downloadSources loaded:', deduped.map(s => s.label + '(builtin=' + s.builtin + ')'))
+    console.log('[DEBUG] preferredLabel from backend:', result.preferredLabel)
+    
+    if (result.preferredLabel) {
+      preferredSource.value = result.preferredLabel
+    } else {
       preferredSource.value = ''
     }
   } catch (e: any) {
@@ -488,41 +557,58 @@ async function loadPreferredSource() {
   }
 }
 
+// 防止递归/重入调用
+let isSettingPreferred = false
+let callCount = 0
+
 /// 切换下载源偏好并保存
 async function setPreferredSource(label: string) {
-  if (savingSource.value || label === preferredSource.value) return
+  callCount++
+  const myCallId = callCount
+  
+  // 硬锁：保证一次只有一个在执行
+  if (isSettingPreferred) {
+    console.warn(`[DEBUG #${myCallId}] ❌ BLOCKED by isSettingPreferred lock! label=${label}, 当前执行中...`)
+    return
+  }
+  
+  console.log(`[DEBUG #${myCallId}] setPreferredSource START`, {
+    label,
+    current: preferredSource.value,
+    downloadSources: downloadSources.value.map(s => s.label + '(url=' + (s.url ? s.url.substring(0, 30) + '...' : 'EMPTY') + ',builtin=' + s.builtin + ')'),
+  })
+  
+  if (label === preferredSource.value) {
+    console.warn(`[DEBUG #${myCallId}] BLOCKED same label`)
+    return
+  }
+  
+  isSettingPreferred = true
+  const oldValue = preferredSource.value
+  preferredSource.value = label
+  console.log(`[DEBUG #${myCallId}] preferredSource SET:`, oldValue, '→', preferredSource.value)
+  
   savingSource.value = true
   try {
     const { invoke } = window.__TAURI__.core
     await invoke('set_preferred_download_source', { label })
-    preferredSource.value = label
+    console.log(`[DEBUG #${myCallId}] backend SAVED OK`)
     showToast(t('plugins.market.preferredSourceSaved', { label }), 'success')
-    // 重新为每个插件选中偏好源（若有）
-    applyPreferredSourceToAll()
   } catch (e: any) {
+    console.error(`[DEBUG #${myCallId}] backend FAILED, rollback:`, e)
+    preferredSource.value = oldValue
     showToast(t('plugins.market.preferredSourceFailed', { msg: e.message || String(e) }), 'error')
   } finally {
     savingSource.value = false
+    // 等一帧再释放锁，避免事件冒泡导致的立即重复
+    setTimeout(() => {
+      isSettingPreferred = false
+      console.log(`[DEBUG #${myCallId}] DONE, preferredSource=`, preferredSource.value)
+    }, 100)
   }
 }
 
-/// 将偏好源应用到所有插件的下载源选择框
-function applyPreferredSourceToAll() {
-  const pref = preferredSource.value
-  if (!pref) return
-  for (const p of plugins.value) {
-    if (!p.downloadSources || p.downloadSources.length === 0) continue
-    // 优先选与用户偏好匹配的源
-    const matched = p.downloadSources.find(ds => ds.label === pref)
-    if (matched) {
-      selectedSources[p.id] = matched.label
-    } else {
-      // 没有匹配则按 priority 选择
-      const sorted = [...p.downloadSources].sort((a, b) => a.priority - b.priority)
-      selectedSources[p.id] = sorted[0].label
-    }
-  }
-}
+
 
 /// 获取插件市场源列表
 async function loadMarketSources() {
@@ -607,12 +693,6 @@ async function fetchAll(showSuccessToast = false) {
     const data = await invoke('fetch_plugins_index', { url: currentIndexUrl.value }) as PluginMeta[]
     plugins.value = data
 
-    // 先加载用户偏好
-    await loadPreferredSource()
-
-    // 初始化下载源选择（优先用用户偏好，其次按 priority）
-    applyPreferredSourceToAll()
-
     // 查询安装状态（含本地插件目录扫描）
     await refreshInstallStatus()
 
@@ -638,18 +718,14 @@ async function handleRefresh() {
   await fetchAll(true)
 }
 
-/// 下载安装插件
+/// 下载安装插件 - 直接传完整市场源，后端 resolve_download_url 处理合并和 URL 重写
 async function handleDownload(p: PluginMeta) {
-  const payload: PluginMeta = {
-    ...p,
-    // 只保留用户选择的下载源
-    downloadSources: p.downloadSources.filter(ds => ds.label === selectedSources[p.id]),
-  }
-
   downloadingProgress[p.id] = { percentage: 0, stage: 'resolving', message: t('plugins.market.stageResolving') }
 
   try {
     const { invoke } = window.__TAURI__.core
+    // 只传市场原始源 + 插件元信息，后端会自动合并 custom_download_sources
+    const payload = { ...p }
     await invoke('download_and_install_plugin', { pluginJson: payload })
     showToast(t('plugins.market.installSuccess', { name: p.name }), 'success')
     delete downloadingProgress[p.id]
@@ -663,12 +739,9 @@ async function handleDownload(p: PluginMeta) {
   }
 }
 
-/// 更新插件
+/// 更新插件 - 直接传完整市场源，后端 resolve_download_url 处理合并和 URL 重写
 async function handleUpdate(p: PluginMeta) {
-  const payload: PluginMeta = {
-    ...p,
-    downloadSources: p.downloadSources.filter(ds => ds.label === selectedSources[p.id]),
-  }
+  const payload = { ...p }
 
   downloadingProgress[p.id] = { percentage: 0, stage: 'downloading', message: t('plugins.market.updating') }
 

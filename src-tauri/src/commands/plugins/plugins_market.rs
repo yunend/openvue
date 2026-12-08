@@ -136,13 +136,16 @@ pub fn set_preferred_download_source(
     _state: tauri::State<'_, Arc<Mutex<server::ServerState>>>,
     label: String,
 ) -> Result<String, String> {
+    println!("🖱️ set_preferred_download_source called with label='{}'", label);
     let mut ps = plugins::load_plugins_state()?;
+    println!("   当前 preferred: {:?}", ps.preferred_download_source_label);
     ps.preferred_download_source_label = if label.is_empty() {
         None
     } else {
-        Some(label)
+        Some(label.clone())
     };
     plugins::save_plugins_state(&ps)?;
+    println!("✅ set_preferred_download_source saved: {:?}", ps.preferred_download_source_label);
     Ok("__OK__".to_string())
 }
 
@@ -166,8 +169,18 @@ pub fn get_download_sources(
     _state: tauri::State<'_, Arc<Mutex<server::ServerState>>>,
 ) -> Result<serde_json::Value, String> {
     let ps = plugins::load_plugins_state()?;
+    // 去重：同 label 只保留一个
+    let mut seen = std::collections::HashSet::new();
+    let mut sources: Vec<_> = ps.custom_download_sources
+        .into_iter()
+        .filter(|s| seen.insert(s.label.clone()))
+        .collect();
+    sources.sort_by(|a, b| a.priority.cmp(&b.priority));
+    if sources.len() != seen.len() {
+        println!("  ⚠️ get_download_sources 去重: {} → {}", seen.len(), sources.len());
+    }
     Ok(serde_json::json!({
-        "sources": ps.custom_download_sources,
+        "sources": sources,
         "preferredLabel": ps.preferred_download_source_label,
     }))
 }
