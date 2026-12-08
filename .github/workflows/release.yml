@@ -123,12 +123,15 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: "Release ${{ github.ref_name }}"
           body: |
-            ## 🚀 New Major Release / 主版本升级
+            ## 🚀 New  Release / 版本升级
 
             **Highlights / 主要更新:**
 
-            1. 🛒 **Plugin Market** / **插件市场** - Added a brand-new plugin marketplace feature
-            2. 📤 **File Upload** / **文件上传** - Significantly improved and enhanced the file upload functionality
+            1. 🌐 **Custom Plugin Market Sources** / **自定义市场源** - Backend support for configurable plugin market endpoints, allowing users to switch between different market sources or add their own
+            2. ⬇️ **Custom Download Sources** / **自定义下载源** - Configure custom download mirrors (e.g. Gitee Release, GitHub Proxy) with smart base-URL rewriting for automatic version/path stitching
+            3. 🛡️ **Single Instance** / **单实例运行** - Application now enforces a single running instance to prevent duplicate processes
+            4. 🔗 **Clean URLs** / **URL 优化** - Removed hash (`#`) from frontend routing for cleaner, more professional URLs
+            5. 💬 **Better Notifications** / **完善提示** - Backend-side prompts and error messages fully overhauled with actionable guidance (e.g. clearly tells users when a download source URL needs configuration, instead of silently falling back)
 
             ---
           files: |
