@@ -14,6 +14,7 @@ dist-ssr
 dist-desktop/
 src-tauri/dist-web/
 
+vite.config.*.mjs
 
 # Editor directories and files
 .vscode/*
