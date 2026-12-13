@@ -111,7 +111,7 @@
           </button>
         </div>
         <button
-          class="px-2 py-1 text-[0.75rem] text-primary-500 border border-primary-200 rounded cursor-pointer hover:bg-blue-50 hover:border-blue-300"
+          class="px-2 py-1 text-[0.75rem] text-primary-500 bg-white border border-primary-200 rounded cursor-pointer hover:bg-blue-50 hover:border-blue-300"
           @click="openDownloadSourceDialog"
         >{{ t('plugins.market.manageDownloadSources') }}</button>
         <span v-if="savingSource" class="text-[0.75rem] text-primary-400">{{ t('plugins.market.saving') }}</span>

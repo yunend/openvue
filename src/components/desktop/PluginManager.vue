@@ -4,7 +4,15 @@
       <div class="text-[1.05rem] font-bold text-primary-900 mb-4 pb-[10px] border-b border-primary-50">{{ t('plugins.title') }}</div>
 
       <div class="mb-[18px] px-5 py-4 bg-white border border-dashed border-blue-200 rounded-[10px]">
-        <div class="text-[0.95rem] font-semibold text-primary-900 mb-3">{{ t('plugins.customSection') }}</div>
+        <div class="text-[0.95rem] font-semibold text-primary-900 mb-2">{{ t('plugins.customSection') }}</div>
+        <div class="mb-3 text-[0.82rem] text-primary-500 leading-relaxed"><!-- 🔧 自定义插件提示 -->
+          <p class="mb-1">💡 {{ t('plugins.customHint.intro') }}</p>
+          <ul class="list-disc list-inside space-y-0.5 pl-1 text-primary-400">
+            <li>{{ t('plugins.customHint.dirRule') }}</li>
+            <li>{{ t('plugins.customHint.extRule') }}</li>
+            <li>{{ t('plugins.customHint.indexRule') }}</li>
+          </ul>
+        </div>
         <div class="flex flex-wrap items-end gap-3">
           <div class="flex-shrink-0 w-[140px]">
             <label class="block text-[0.82rem] text-primary-500 font-medium mb-1">{{ t('plugins.customExtLabel') }}</label>

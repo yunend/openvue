@@ -99,6 +99,12 @@ const en = {
     customAdd: 'Add Plugin',
     customRemove: 'Remove Plugin',
     customSection: '🔧 Custom Plugin',
+    customHint: {
+      intro: 'Register your own or externally obtained plugins here',
+      dirRule: 'Plugin folder must be under the config dir plugins/ subfolder, e.g. plugins/xmind/',
+      extRule: 'Extension without dot, e.g. xmind; case-insensitive matching supported',
+      indexRule: 'The plugin folder must contain index.html as the entry page'
+    },
     market: {
       title: '🏪 Plugin Market',
       globalSource: '🌐 Global Source:',

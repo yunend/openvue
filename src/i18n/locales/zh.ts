@@ -99,6 +99,12 @@ const zh = {
     customAdd: '添加插件',
     customRemove: '删除插件',
     customSection: '🔧 自定义插件',
+    customHint: {
+      intro: '在这里注册你自己开发或从外部获取的插件',
+      dirRule: '插件目录需位于配置目录的 plugins/ 子目录下，如 plugins/xmind/',
+      extRule: '文件后缀名不带点，如 xmind；支持大小写不敏感匹配',
+      indexRule: '插件目录内必须包含 index.html，它将作为插件入口页面'
+    },
     market: {
       title: '🏪 插件市场',
       globalSource: '🌐 全局下载源:',
