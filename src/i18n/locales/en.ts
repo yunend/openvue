@@ -41,6 +41,8 @@ const en = {
     browse: '📁 Browse...',
     enableUpload: 'Enable File Upload',
     enableUploadHint: 'Allow users to upload files via /api/upload',
+    enableCORS: 'Enable CORS Cross-Origin',
+    enableCORSHint: 'Allow external pages to fetch this HTTP service cross-origin; off = same-origin only',
     pluginsFolderLabel: 'Plugins Root Folder',
     pluginsFolderActive: 'Effective',
     pluginsFolderPlaceholder: 'Leave empty for default, or browse to choose',

@@ -9,6 +9,8 @@ export interface AppConfig {
   /** 实际生效的 public 目录（由后端计算返回，只读展示用） */
   effectivePublicDir: string
   enableUpload: boolean
+  /** 是否启用 CORS 跨域支持 */
+  enableCORS: boolean
   /** 用户自定义插件根目录（后端总返回，无配置时为 null） */
   pluginsFolder: string | null
   /** 实际生效的插件目录（由后端计算返回，只读展示用） */
@@ -20,6 +22,7 @@ const config = ref<AppConfig>({
   publicFolder: null,
   effectivePublicDir: '',
   enableUpload: false,
+  enableCORS: false,
   pluginsFolder: null,
   effectivePluginsDir: ''
 })
@@ -36,6 +39,7 @@ export function useConfigManager() {
         publicFolder: cfg.publicFolder ?? null,
         effectivePublicDir: cfg.effectivePublicDir || '',
         enableUpload: !!cfg.enableUpload,
+        enableCORS: !!cfg.enableCORS,
         pluginsFolder: cfg.pluginsFolder ?? null,
         effectivePluginsDir: cfg.effectivePluginsDir || ''
       }
@@ -45,7 +49,7 @@ export function useConfigManager() {
   }
 
   async function saveConfig(newConfig: AppConfig): Promise<boolean> {
-    const { port, publicFolder, enableUpload } = newConfig
+    const { port, publicFolder, enableUpload, enableCORS } = newConfig
 
     if (!port || port < 1 || port > 65535) {
       showToast(i18n.global.t('toast.invalidPort'), 'error')
@@ -57,7 +61,8 @@ export function useConfigManager() {
       const msg = await invoke('save_config', {
         port: parseInt(String(port), 10),
         publicFolder: publicFolder || null,
-        enableUpload
+        enableUpload,
+        enableCORS
       }) as string
       if (msg.startsWith('__RESTART_FAILED__')) {
         const err = msg.slice('__RESTART_FAILED__'.length)

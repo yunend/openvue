@@ -27,8 +27,19 @@
           </label>
         </div>
       </div>
+
+      <div class="mb-[18px]">
+        <label class="block text-[0.9rem] text-primary-900 font-semibold mb-2">{{ t('config.enableCORS') }}</label>
+        <div class="flex items-center justify-between px-[18px] py-[14px] bg-white border border-primary-50 rounded-[10px]">
+          <div class="text-[0.8rem] text-primary-300">{{ t('config.enableCORSHint') }}</div>
+          <label class="toggle-switch">
+            <input type="checkbox" v-model="localConfig.enableCORS">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
    
-       
+      
 
       <div class="mb-[18px]">
         <label class="block text-[0.9rem] text-primary-900 font-semibold mb-2">{{ t('config.folderLabel') }}</label>
@@ -122,6 +133,7 @@ const localConfig = ref<AppConfig>({
   publicFolder: null,
   effectivePublicDir: '',
   enableUpload: false,
+  enableCORS: false,
   pluginsFolder: null,
   effectivePluginsDir: ''
 })
@@ -147,6 +159,13 @@ watch(() => localConfig.value.port, async () => {
 })
 
 watch(() => localConfig.value.enableUpload, async () => {
+  if (initialized.value) {
+    const ok = await saveConfig(localConfig.value)
+    if (ok) setTimeout(refreshStatus, 300)
+  }
+})
+
+watch(() => localConfig.value.enableCORS, async () => {
   if (initialized.value) {
     const ok = await saveConfig(localConfig.value)
     if (ok) setTimeout(refreshStatus, 300)

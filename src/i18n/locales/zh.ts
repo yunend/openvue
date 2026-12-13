@@ -41,6 +41,8 @@ const zh = {
     browse: '📁 浏览...',
     enableUpload: '启用文件上传功能',
     enableUploadHint: '开启后，前端用户可通过 /api/upload 上传文件',
+    enableCORS: '启用 CORS 跨域访问',
+    enableCORSHint: '开启后，外部页面可跨域 fetch 本 HTTP 服务；关闭则仅同源可访问',
     pluginsFolderLabel: '插件根目录',
     pluginsFolderActive: '当前生效',
     pluginsFolderPlaceholder: '留空使用默认路径，或浏览选择自定义目录',
