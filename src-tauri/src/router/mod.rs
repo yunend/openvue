@@ -17,6 +17,7 @@ use std::path::PathBuf;
 use tower_http::services::ServeDir;
 use tower_http::services::ServeFile;
 use tower_http::compression::CompressionLayer;
+use tower_http::cors::{CorsLayer, Any};
 use axum::extract::State;
 use crate::plugins::PluginsConfig;
 
@@ -41,6 +42,7 @@ pub struct RouterState {
 pub fn create_router(
     root_path: PathBuf,
     enable_upload: bool,
+    enable_cors: bool,
     version: String,
     config_port: u16,
     plugins_config: PluginsConfig,
@@ -67,6 +69,11 @@ pub fn create_router(
     } else {
         println!("❌ 文件上传已禁用（config.enableUpload = false）");
     }
+    if enable_cors {
+        println!("✅ CORS 跨域已启用（允许任意来源 fetch）");
+    } else {
+        println!("❌ CORS 跨域已禁用（仅同源可访问）");
+    }
     // 资源目录查找：委托给 paths::find_app_root()
     let app_root = crate::paths::find_app_root().expect("无法定位应用资源根目录");
 
@@ -82,16 +89,16 @@ pub fn create_router(
     // 路由注册顺序很重要：/plugins-external /plugins-buildin /public 等前缀路由必须在根 / 之前
     let builtin_plugins_dir = crate::paths::builtin_plugins_dir()
         .unwrap_or_else(|_| base_dir.join("plugins-buildin"));
-    Router::new()
+
+    // 1) 先构建基础路由树
+    let mut router = Router::new()
         .merge(api_routes)
         .with_state(state)
-        // /plugins-external —— 用户自定义可写插件目录（与 /plugins-buildin 内置前缀相异）
         .nest_service(
             "/plugins-external",
             ServeDir::new(&plugins_folder)
                 .fallback(ServeFile::new(base_dir.join("404.html"))),
         )
-        // /plugins-buildin —— 内置只读插件目录（资源目录）
         .nest_service(
             "/plugins-buildin",
             ServeDir::new(&builtin_plugins_dir)
@@ -106,10 +113,25 @@ pub fn create_router(
             "/",
             ServeDir::new(&base_dir)
                 .fallback(ServeFile::new(base_dir.join("index.html"))),
-        )
+        );
+
+    // 2) 条件挂载 CORS（最外层，优先处理 OPTIONS 预检请求）
+    if enable_cors {
+        router = router.layer(
+            CorsLayer::new()
+                .allow_origin(Any)
+                .allow_methods(Any)
+                .allow_headers(Any),
+        );
+    }
+
+    // 3) 再挂载通用中间件层（压缩 / 安全头 / UTF-8）
+    router = router
         .layer(CompressionLayer::new())
         .layer(middleware::from_fn(add_security_headers))
-        .layer(middleware::from_fn(add_text_charset_utf8))
+        .layer(middleware::from_fn(add_text_charset_utf8));
+
+    router
 }
 
 /// 中间件：为所有响应添加安全头（CSP / X-Frame-Options / nosniff / Referrer-Policy）

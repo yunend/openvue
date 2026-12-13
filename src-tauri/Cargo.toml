@@ -23,7 +23,7 @@ serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["full"] }
 tokio-util = "0.7"
 axum = { version = "0.7", features = ["multipart"] }
-tower-http = { version = "0.5", features = ["fs", "compression-full"] }
+tower-http = { version = "0.5", features = ["fs", "compression-full", "cors"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"  

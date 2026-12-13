@@ -73,13 +73,14 @@ pub fn do_spawn_server(
     tauri::async_runtime::spawn(async move {
         let public_folder = app_config.public_folder.clone();
         let enable_upload = app_config.enable_upload;
+        let enable_cors = app_config.enable_cors;
         let plugins_for_router = plugins_config;
         let version_str = env!("CARGO_PKG_VERSION").to_string();
         let plugins_folder = crate::paths::resolve_plugins_dir(
             app_config.plugins_folder.as_deref()
         ).unwrap_or_else(|_| std::path::PathBuf::from("./plugins"));
         let app = router::create_router(
-            public_folder, enable_upload, version_str, port,
+            public_folder, enable_upload, enable_cors, version_str, port,
             plugins_for_router, plugins_folder
         );
 

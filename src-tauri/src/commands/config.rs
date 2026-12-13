@@ -31,6 +31,7 @@ pub fn get_config(state: tauri::State<'_, Arc<Mutex<server::ServerState>>>) -> R
         "publicFolder": public_folder_out,
         "effectivePublicDir": effective_public_dir,
         "enableUpload": state.app_config.enable_upload,
+        "enableCORS": state.app_config.enable_cors,
         "pluginsFolder": plugins_folder,
         "effectivePluginsDir": effective_plugins_dir,
     }))
@@ -42,6 +43,7 @@ pub fn save_config(
     port: u16,
     public_folder: Option<String>,
     enable_upload: bool,
+    enable_cors: bool,
 ) -> Result<String, String> {
     let arc_state = Arc::clone(state.inner());
     if port == 0 {
@@ -65,6 +67,7 @@ pub fn save_config(
         port,
         public_folder: abs_public_path.clone(),
         enable_upload,
+        enable_cors,
         plugins_folder: existing_plugins_folder,
     };
 
@@ -75,6 +78,7 @@ pub fn save_config(
     state.app_config.port = port;
     state.app_config.public_folder = abs_public_path;
     state.app_config.enable_upload = enable_upload;
+    state.app_config.enable_cors = enable_cors;
 
     let was_running = state.cancel_token.is_some();
     drop(state);

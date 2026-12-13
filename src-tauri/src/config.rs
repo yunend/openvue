@@ -17,6 +17,9 @@ pub struct AppConfig {
     /// 是否启用文件上传（JSON 中为 enableUpload）
     pub enable_upload: bool,
 
+    /// 是否启用 CORS 跨域支持（JSON 中为 enableCORS）
+    pub enable_cors: bool,
+
     /// 用户自定义插件根目录（JSON 中为 pluginsFolder）
     /// None 时使用默认路径：用户配置目录/plugins/
     #[serde(default)]
@@ -30,6 +33,7 @@ impl Default for AppConfig {
             // 用空字符串表示 "没有有效路径，启动时自动回退到用户目录/public/"
             public_folder: PathBuf::new(),
             enable_upload: false,
+            enable_cors: false,
             plugins_folder: None,
         }
     }
@@ -106,6 +110,7 @@ pub fn load_config(config_path: Option<&str>) -> Result<AppConfig, String> {
     println!("   端口: {}", config.port);
     println!("   指定文件目录: {}", config.public_folder.display());
     println!("   文件上传: {}", if config.enable_upload { "✅ 启用" } else { "❌ 禁用" });
+    println!("   CORS 跨域: {}", if config.enable_cors { "✅ 启用" } else { "❌ 禁用" });
     println!("   插件根目录: {}", plugins_dir_display);
 
     Ok(config)
@@ -174,6 +179,7 @@ pub fn save_config_to_path(config: &AppConfig, path: &PathBuf) -> Result<(), Str
         port: u16,
         public_folder: String,
         enable_upload: bool,
+        enable_cors: bool,
         #[serde(skip_serializing_if = "Option::is_none")]
         plugins_folder: Option<String>,
     }
@@ -182,6 +188,7 @@ pub fn save_config_to_path(config: &AppConfig, path: &PathBuf) -> Result<(), Str
         port: config.port,
         public_folder: public_folder_write,
         enable_upload: config.enable_upload,
+        enable_cors: config.enable_cors,
         plugins_folder: plugins_folder_write,
     };
 
