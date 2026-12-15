@@ -184,8 +184,8 @@ const zh = {
       editPlaceholderGeneric: '输入完整下载 URL 或 base URL',
       sourceUrlSaved: '✓ 下载源 [{label}] URL 已更新',
       sourceUrlSaveFailed: '保存失败: {msg}',
-      downloadSourceNoUrlHint: '(未配置 URL) 点击管理下载源设置',
       downloadSourceNoUrlHint: '(未配置 URL) 点击管理下载源设置'
+      
     }
   },
   about: {

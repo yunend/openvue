@@ -29,5 +29,5 @@
     "vite.config.ts",
     "vite.config.ts"
   ],
-  "exclude": ["node_modules", "dist-*", "src-tauri"]
+  "exclude": ["node_modules", "dist-*", "src-tauri/target", "src-tauri/dist-web"]
 }
