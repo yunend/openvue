@@ -165,6 +165,7 @@ The config file is stored in the **user config directory** (auto-created on firs
   "port": 8005,
   "publicFolder": "",
   "enableUpload": true,
+  "enableCORS": false,
   "pluginsFolder": null
 }
 ```
@@ -174,6 +175,7 @@ The config file is stored in the **user config directory** (auto-created on firs
 | `port` | Number | HTTP service listening port (default 8005) |
 | `publicFolder` | String | File root directory path. **Empty or non-absolute** → auto-use `public/` subdirectory under the user config dir (auto-created); **absolute path** → use directly |
 | `enableUpload` | Boolean | Whether to enable the file upload feature (uploaded files are saved under `{publicFolder}/upload/`) |
+| `enableCORS` | Boolean | Whether to enable CORS cross-origin access (default `false`). When enabled, external pages can `fetch` this HTTP service cross-origin; when disabled, only same-origin pages can access it. Useful for frontend dev debugging or scenarios requiring cross-site requests |
 | `pluginsFolder` | String / null | Plugin directory path. **Empty or null** → auto-use `plugins/` subdirectory under the user config dir; **absolute path** → use directly |
 
 ### Usage steps
@@ -196,6 +198,15 @@ The config file is stored in the **user config directory** (auto-created on firs
 4. **Access from other devices on the local network** — Use `http://<Your-Local-IP>:8005`
 
    ![Directory browsing](docs/screenshots/web-browse-en.png)
+
+5. **(Optional) Enable CORS cross-origin access** — In the Configuration Management panel, tick **"Enable CORS Cross-Origin"**:
+   - **Disabled (default, `false`)**: Only same-origin pages (same `protocol + domain + port`) can `fetch` this service
+   - **Enabled (`true`)**: Allow pages from **any origin** to access this HTTP service cross-origin
+   - **Use cases**:
+     - Local frontend development where you need to call OpenVue's HTTP APIs directly from the browser
+     - Third-party web apps embedding or referencing your file resources
+     - Debugging requests initiated from another page
+   - Changes take effect immediately; no service restart required
 
 ### Plugin metadata (plugin.json)
 

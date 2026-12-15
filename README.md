@@ -165,6 +165,7 @@ npm run tauri dev
   "port": 8005,
   "publicFolder": "",
   "enableUpload": true,
+  "enableCORS": false,
   "pluginsFolder": null
 }
 ```
@@ -174,6 +175,7 @@ npm run tauri dev
 | `port` | 数字 | HTTP 服务监听端口（默认 8005） |
 | `publicFolder` | 字符串 | 文件根目录路径。**留空或非绝对路径** → 自动使用用户配置目录下的 `public/` 子目录（不存在自动创建）；填写**绝对路径** → 使用该路径 |
 | `enableUpload` | 布尔 | 是否启用文件上传功能（上传文件保存在 `{publicFolder}/upload/` 目录下） |
+| `enableCORS` | 布尔 | 是否启用 CORS 跨域访问（默认 `false`）。开启后，外部页面可跨域 `fetch` 本 HTTP 服务；关闭则仅同源可访问。适用于前端开发调试或需要被跨站请求的场景 |
 | `pluginsFolder` | 字符串 / null | 插件根目录路径。**留空或 null** → 自动使用用户配置目录下的 `plugins/` 子目录；填写**绝对路径** → 使用该路径 |
 
 ### 使用步骤
@@ -196,6 +198,15 @@ npm run tauri dev
 4. **局域网内其他设备访问** — 使用 `http://<本机IP>:8005`
 
    ![目录浏览](docs/screenshots/web-browse.png)
+
+5. **（可选）启用 CORS 跨域访问** — 在「配置文件管理」界面勾选 **「启用 CORS 跨域访问」**：
+   - 默认关闭（`false`）：仅同源（同一个 `origin`，即 `协议 + 域名 + 端口` 都相同）的页面可以 `fetch` 本服务
+   - 开启后（`true`）：允许**任意来源**的页面跨域访问本 HTTP 服务
+   - **适用场景**：
+     - 本地前端开发时，浏览器直接跨域请求 OpenVue 的 HTTP 接口
+     - 第三方 Web 应用嵌入或引用你的文件资源
+     - 调试时需要从另一个页面发起请求
+   - 配置修改后立即生效，无需重启服务
 
 ### 插件元信息 (plugin.json)
 
