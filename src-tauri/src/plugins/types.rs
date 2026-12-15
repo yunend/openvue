@@ -147,7 +147,7 @@ impl Default for MarketSource {
 // ========== 用户偏好状态 ==========
 
 /// plugins_state.json 结构（只存用户偏好，不存插件元信息）
-#[derive(Debug, Deserialize, Serialize, Clone, Default)]
+#[derive(Debug, Deserialize, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginsState {
     /// 各扩展名用户选择的激活 handler_id
@@ -206,6 +206,20 @@ pub fn default_download_sources() -> Vec<DownloadSource> {
             builtin: true,
         },
     ]
+}
+
+impl Default for PluginsState {
+    fn default() -> Self {
+        Self {
+            active_handlers: BTreeMap::new(),
+            preferred_download_source_label: None,
+            // 关键：显式调用 serde 配置的 default 函数
+            // 让「无 JSON 文件」和「JSON 字段缺失」两个场景都能拿到内置源
+            market_sources: default_market_sources(),
+            preferred_market_source_id: None,
+            custom_download_sources: default_download_sources(),
+        }
+    }
 }
 
 impl PluginsState {

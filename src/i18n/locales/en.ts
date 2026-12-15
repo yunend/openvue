@@ -183,7 +183,8 @@ const en = {
       editPlaceholderGithub: 'https://github.com/your-org/your-plugin-repo/releases/download',
       editPlaceholderGeneric: 'Enter full download URL or base URL',
       sourceUrlSaved: '✓ Source [{label}] URL updated',
-      sourceUrlSaveFailed: 'Save failed: {msg}'
+      sourceUrlSaveFailed: 'Save failed: {msg}',
+      downloadSourceNoUrlHint: '(No URL configured) Click to manage download source settings'
     }
   },
   about: {

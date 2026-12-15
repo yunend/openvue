@@ -62,7 +62,7 @@ export function useConfigManager() {
         port: parseInt(String(port), 10),
         publicFolder: publicFolder || null,
         enableUpload,
-        enableCORS
+        enableCors: enableCORS
       }) as string
       if (msg.startsWith('__RESTART_FAILED__')) {
         const err = msg.slice('__RESTART_FAILED__'.length)

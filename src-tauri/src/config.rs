@@ -15,9 +15,11 @@ pub struct AppConfig {
     pub public_folder: PathBuf,
 
     /// 是否启用文件上传（JSON 中为 enableUpload）
+    #[serde(default)]
     pub enable_upload: bool,
 
     /// 是否启用 CORS 跨域支持（JSON 中为 enableCORS）
+    #[serde(default)]
     pub enable_cors: bool,
 
     /// 用户自定义插件根目录（JSON 中为 pluginsFolder）

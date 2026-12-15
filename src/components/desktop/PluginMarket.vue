@@ -103,7 +103,7 @@
             :class="preferredSource === src.label
               ? (src.builtin ? 'bg-blue-500 text-white' : 'bg-green-500 text-white')
               : 'bg-transparent text-primary-600 hover:bg-primary-50'"
-            :title="src.url || '(未配置 URL) 点击管理下载源设置'"
+            :title="src.url || t('plugins.market.downloadSourceNoUrlHint')"
             @click="setPreferredSource(src.label)"
           >
             {{ src.builtin ? src.label : '🆕 ' + src.label }}
