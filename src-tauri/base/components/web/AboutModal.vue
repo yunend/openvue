@@ -37,14 +37,6 @@
                     {{ aboutData.config?.enableUpload ? t('about.enabled') : t('about.disabled') }}
                   </span>
                 </div>
-                <div class="flex items-center gap-2">
-                   <span class="text-sm text-text-secondary">{{ t('about.port') }}：</span>
-                  <span class="font-mono font-medium text-text-primary">{{ aboutData.config?.port }}</span>
-                </div>
-                <div class="flex items-start gap-2">
-                  <span class="text-sm text-text-secondary whitespace-nowrap">{{ t('about.publicFolder') }}：</span>
-                  <span class="font-mono text-xs break-all text-text-primary">{{ aboutData.config?.publicFolder }}</span>
-                </div>
               </div>
             </div>
           </div>

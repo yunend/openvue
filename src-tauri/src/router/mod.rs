@@ -30,10 +30,6 @@ pub struct RouterState {
     pub enable_upload: bool,
     /// App 版本号（/api/about 返回）
     pub app_version: String,
-    /// 当前 HTTP 端口（/api/about 回显）
-    pub config_port: u16,
-    /// 公共目录字符串
-    pub config_public_folder: String,
     /// 插件配置
     pub plugins_config: PluginsConfig,
 }
@@ -44,16 +40,13 @@ pub fn create_router(
     enable_upload: bool,
     enable_cors: bool,
     version: String,
-    config_port: u16,
     plugins_config: PluginsConfig,
     plugins_folder: PathBuf,
 ) -> Router {
     let state = RouterState {
-        config_public_folder: root_path.to_string_lossy().replace('\\', "/"),
         root_path: root_path.clone(),
         enable_upload,
         app_version: version,
-        config_port,
         plugins_config,
     };
 
@@ -210,8 +203,6 @@ fn register_api_routes(enable_upload: bool) -> Router<RouterState> {
                         "version": s.app_version,
                         "buildStack": "Tauri 2.x + Axum (Rust) + Vue 3 + Tailwind CSS",
                         "config": {
-                            "port": s.config_port,
-                            "publicFolder": s.config_public_folder,
                             "enableUpload": s.enable_upload,
                         },
                         "helpLinks": [

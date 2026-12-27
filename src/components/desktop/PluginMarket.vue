@@ -48,7 +48,7 @@
                     <span v-if="src.builtin" class="text-[0.65rem] text-blue-500 bg-blue-100 px-1.5 py-0.5 rounded">内置</span>
                     <span v-if="preferredMarketSourceId === src.id || (!preferredMarketSourceId && src.id === 'gh-proxy')" class="text-[0.65rem] text-green-600 bg-green-100 px-1.5 py-0.5 rounded">当前</span>
                   </div>
-                  <div class="text-[0.72rem] text-primary-400 truncate mt-0.5">{{ src.url }}</div>
+                  <div class="text-[0.72rem] text-primary-400 mt-0.5 break-all">{{ src.url }}</div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button

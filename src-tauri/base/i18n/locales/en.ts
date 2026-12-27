@@ -19,6 +19,13 @@ export default {
     download: 'Download',
     file: 'File',
     folder: 'Folder',
+    info: 'Info',
+    name: 'Name',
+    type: 'Type',
+    url: 'URL',
+    copyUrl: 'Copy URL',
+    copied: '✓ Copied',
+    close: 'Close',
   },
   upload: {
     title: 'Multi-file Upload',

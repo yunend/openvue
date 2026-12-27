@@ -19,6 +19,13 @@ export default {
     download: '下载',
     file: '文件',
     folder: '文件夹',
+    info: '信息',
+    name: '名称',
+    type: '类型',
+    url: 'URL 地址',
+    copyUrl: '复制链接',
+    copied: '✓ 已复制',
+    close: '关闭',
   },
   upload: {
     title: '多文件上传',

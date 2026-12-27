@@ -75,6 +75,13 @@
         <div class="flex items-center gap-3">
           <span v-if="item.type === 'file'" class="text-sm text-text-secondary hidden sm:inline">{{ formatFileSize(item.size || 0) }}</span>
           <span class="text-sm text-text-secondary hidden sm:inline">{{ formatDate(item.mtime) }}</span>
+          <button
+            @click.stop="showInfoModal(item)"
+            class="px-3 py-1 bg-gray-500 text-white text-sm rounded hover:bg-gray-600 transition-colors flex items-center gap-1"
+            title="Info"
+          >
+            <span>ℹ️</span>
+          </button>
           <button 
             v-if="item.type === 'file'" 
             @click.stop="downloadFile(item)"
@@ -87,11 +94,55 @@
         </div>
       </div>
     </div>
+
+    <!-- 信息弹窗：显示文件/文件夹的完整 URL -->
+    <div
+      v-if="infoModal.visible"
+      class="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4"
+      @click.self="closeInfoModal"
+    >
+      <div class="bg-card-bg rounded-xl shadow-2xl w-full max-w-lg overflow-hidden">
+        <div class="bg-nav-bg text-nav-text px-5 py-3 flex items-center justify-between">
+          <h3 class="font-bold">ℹ️ {{ t('home.info') }}</h3>
+          <button @click="closeInfoModal" class="text-2xl leading-none px-2 -mr-2 hover:opacity-60 transition select-none">×</button>
+        </div>
+        <div class="px-5 py-4 space-y-3">
+          <div>
+            <div class="text-xs text-text-secondary mb-1">{{ t('home.name') }}</div>
+            <div class="font-medium text-text-primary break-all">{{ infoModal.item?.name }}</div>
+          </div>
+          <div>
+            <div class="text-xs text-text-secondary mb-1">{{ t('home.type') }}</div>
+            <div class="text-text-primary">{{ infoModal.item?.type === 'directory' ? t('home.folder') : t('home.file') }}</div>
+          </div>
+          <div>
+            <div class="text-xs text-text-secondary mb-1">{{ t('home.url') }}</div>
+            <div class="px-3 py-2 bg-page-bg border border-border-color rounded text-sm font-mono break-all text-link-text">{{ infoModal.url }}</div>
+          </div>
+        </div>
+        <div class="px-5 py-3 border-t border-border-color flex justify-end gap-2">
+          <button
+            @click="copyInfoUrl"
+            :class="infoModal.copied
+              ? 'px-4 py-2 bg-green-600 text-white rounded transition-colors text-sm'
+              : 'px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-sm'"
+          >
+            {{ infoModal.copied ? t('home.copied') : t('home.copyUrl') }}
+          </button>
+          <button
+            @click="closeInfoModal"
+            class="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors text-sm"
+          >
+            {{ t('home.close') }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, watch } from 'vue'
+import { onMounted, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFileBrowser } from '../../composables/useFileBrowser'
 import { usePluginResolver } from '../../composables/usePluginResolver'
@@ -113,6 +164,58 @@ const {
 } = useFileBrowser()
 
 const { resolvePluginUrl, loadPluginsMap } = usePluginResolver()
+
+// 信息弹窗状态
+const infoModal = reactive({
+  visible: false,
+  item: null as FileItem | null,
+  url: '',
+  copied: false,
+})
+
+function buildPublicUrl(item: FileItem): string {
+  return window.location.origin + '/public' + item.path
+}
+
+function showInfoModal(item: FileItem): void {
+  infoModal.item = item
+  infoModal.url = buildPublicUrl(item)
+  infoModal.visible = true
+}
+
+function closeInfoModal(): void {
+  infoModal.visible = false
+  infoModal.item = null
+  infoModal.url = ''
+  infoModal.copied = false
+}
+
+// 复制反馈的防抖定时器（连续点击时重置计时）
+let copyTimer: ReturnType<typeof setTimeout> | null = null
+
+async function copyInfoUrl(): Promise<void> {
+  if (!infoModal.url) return
+  try {
+    await navigator.clipboard.writeText(infoModal.url)
+  } catch {
+    // 剪贴板不可用时降级：选中提示用户手动复制
+    const ta = document.createElement('textarea')
+    ta.value = infoModal.url
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    document.body.removeChild(ta)
+  }
+  // 成功反馈：按钮临时变为“已复制”，1.5s 后还原
+  infoModal.copied = true
+  if (copyTimer) clearTimeout(copyTimer)
+  copyTimer = setTimeout(() => {
+    infoModal.copied = false
+    copyTimer = null
+  }, 1500)
+}
 
 function formatFileSize(bytes: number): string {
   if (bytes === 0) return '0 Bytes'

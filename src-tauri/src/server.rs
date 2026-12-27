@@ -80,7 +80,7 @@ pub fn do_spawn_server(
             app_config.plugins_folder.as_deref()
         ).unwrap_or_else(|_| std::path::PathBuf::from("./plugins"));
         let app = router::create_router(
-            public_folder, enable_upload, enable_cors, version_str, port,
+            public_folder, enable_upload, enable_cors, version_str,
             plugins_for_router, plugins_folder
         );
 
