@@ -6,6 +6,7 @@
 
 pub mod dir;
 pub mod upload;
+pub mod messages;
 
 use axum::Router;
 use axum::middleware::{self, Next};
@@ -32,6 +33,8 @@ pub struct RouterState {
     pub app_version: String,
     /// 插件配置
     pub plugins_config: PluginsConfig,
+    /// 助手（便签）消息共享状态
+    pub messages: messages::MessagesState,
 }
 
 /// 创建完整的 HTTP 路由器（模块对外唯一入口）
@@ -48,6 +51,7 @@ pub fn create_router(
         enable_upload,
         app_version: version,
         plugins_config,
+        messages: messages::MessagesState::load(),
     };
 
     let api_routes = register_api_routes(enable_upload);
@@ -232,6 +236,16 @@ fn register_api_routes(enable_upload: bool) -> Router<RouterState> {
                     Json(serde_json::json!({ "extensions": s.plugins_config.extensions })),
                 )
             }),
+        )
+        // /api/assistant/messages（助手便签：列表 + 新建）
+        .route(
+            "/api/assistant/messages",
+            axum::routing::get(messages::list_messages).post(messages::create_message),
+        )
+        // /api/assistant/messages/:id（编辑 / 删除）
+        .route(
+            "/api/assistant/messages/:id",
+            axum::routing::put(messages::update_message).delete(messages::delete_message),
         );
 
     // 条件挂载文件上传 API

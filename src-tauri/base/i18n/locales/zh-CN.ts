@@ -2,8 +2,21 @@ export default {
   nav: {
     home: '主页',
     upload: '上传文件',
+    assistant: '助手',
     about: '关于',
     menu: '菜单',
+  },
+  assistant: {
+    title: '前端助手',
+    placeholder: '输入要发送的内容...',
+    send: '发送',
+    edit: '编辑',
+    delete: '删除',
+    save: '保存',
+    cancel: '取消',
+    empty: '暂无消息，发送第一条吧～',
+    edited: '已编辑于',
+    confirmDelete: '确定删除这条消息吗？',
   },
   home: {
     title: '文件管理',

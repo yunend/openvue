@@ -149,6 +149,11 @@ pub fn plugins_state_path() -> Result<PathBuf, String> {
     Ok(user_config_dir()?.join("plugins_state.json"))
 }
 
+/// 用户可写的助手消息持久化文件（assistant_messages.json）
+pub fn messages_path() -> Result<PathBuf, String> {
+    Ok(user_config_dir()?.join("assistant_messages.json"))
+}
+
 
 /// 开发模式下，内置插件路径为 target/debug/dist-web/plugins-buildin
 pub fn builtin_plugins_dir() -> Result<PathBuf, String> {

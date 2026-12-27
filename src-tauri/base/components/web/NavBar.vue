@@ -6,6 +6,7 @@
       <ul class="hidden md:flex gap-x-5 mx-3 items-center">
         <li><router-link class="block p-3 hover:bg-white/20" to="/">{{ t('nav.home') }}</router-link></li>
         <li><router-link class="block p-3 hover:bg-white/20" to="/upload">{{ t('nav.upload') }}</router-link></li>
+        <li><router-link class="block p-3 hover:bg-white/20" to="/assistant">{{ t('nav.assistant') }}</router-link></li>
       </ul>
       
       <ul class="hidden lg:flex mx-3 items-center ml-auto">
@@ -55,6 +56,7 @@
         </li>
         <li><router-link class="block p-3 hover:bg-white/20 duration-300" to="/" @click="$emit('close-menu')">{{ t('nav.home') }}</router-link></li>
         <li><router-link class="block p-3 hover:bg-white/20 duration-300" to="/upload" @click="$emit('close-menu')">{{ t('nav.upload') }}</router-link></li>
+        <li><router-link class="block p-3 hover:bg-white/20 duration-300" to="/assistant" @click="$emit('close-menu')">{{ t('nav.assistant') }}</router-link></li>
         <li 
           class="p-3 hover:bg-white/20 cursor-pointer duration-300"
           @click="$emit('open-about'); $emit('close-menu')"

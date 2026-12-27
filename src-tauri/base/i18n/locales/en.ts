@@ -2,8 +2,21 @@ export default {
   nav: {
     home: 'Home',
     upload: 'Upload',
+    assistant: 'Assistant',
     about: 'About',
     menu: 'Menu',
+  },
+  assistant: {
+    title: 'Assistant',
+    placeholder: 'Type a message...',
+    send: 'Send',
+    edit: 'Edit',
+    delete: 'Delete',
+    save: 'Save',
+    cancel: 'Cancel',
+    empty: 'No messages yet. Send the first one!',
+    edited: 'Edited at',
+    confirmDelete: 'Delete this message?',
   },
   home: {
     title: 'File Manager',
