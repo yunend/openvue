@@ -39,6 +39,9 @@ export default {
     copyUrl: 'Copy URL',
     copied: '✓ Copied',
     close: 'Close',
+    openWith: 'Open with',
+    open: 'Open',
+    browserDefault: 'Browser default',
   },
   upload: {
     title: 'Multi-file Upload',

@@ -61,12 +61,34 @@ export function usePluginResolver() {
   }
 
   /**
+   * 根据指定 handler + publicPath 拼出插件打开 URL
+   * handler 缺 urlTemplate/pluginId 时返回 null
+   */
+  function buildHandlerUrl(handler: PluginHandler | undefined, publicPath: string): string | null {
+    if (!handler) return null
+    const tpl = handler.urlTemplate
+    const pid = handler.pluginId
+    if (!tpl || !pid) return null
+    return tpl
+      .replace(/\{pluginId\}/g, pid)
+      .replace(/\{publicPath\}/g, publicPath)
+  }
+
+  /**
+   * 返回某扩展名下所有真正可打开的 handler（必须有 pluginId）
+   * 供信息弹窗的“打开方式”下拉使用；“浏览器默认”由前端作为额外选项
+   */
+  function getHandlersForExt(ext: string): PluginHandler[] {
+    if (!ext) return []
+    const cfg = pluginsMap.value[ext.toLowerCase()]
+    if (!cfg || !cfg.handlers) return []
+    return cfg.handlers.filter(h => h.pluginId)
+  }
+
+  /**
    * 根据扩展名 + publicPath 算出【当前激活处理器】对应的插件打开 URL
    * activeHandlerId === null → 走浏览器默认
    * activeHandlerId 有值 → 找对应 handler，有 urlTemplate+pluginId 才返回 URL
-   * @param ext 扩展名（不带点，会自动转小写）
-   * @param publicPath 文件在服务端的公开路径
-   * @returns 应打开的插件完整 URL；null = 走浏览器默认
    */
   function resolvePluginUrl(ext: string, publicPath: string): string | null {
     if (!ext) return null
@@ -79,23 +101,15 @@ export function usePluginResolver() {
     const activeId = cfg.activeHandlerId
     if (!activeId) return null
 
-    // 找 activeHandlerId 对应的 handler
     const handler = cfg.handlers.find(h => h.handlerId === activeId)
-    if (!handler) return null
-
-    // 必须有 urlTemplate + pluginId
-    const tpl = handler.urlTemplate
-    const pid = handler.pluginId
-    if (!tpl || !pid) return null
-
-    return tpl
-      .replace(/\{pluginId\}/g, pid)
-      .replace(/\{publicPath\}/g, publicPath)
+    return buildHandlerUrl(handler, publicPath)
   }
 
   return {
     pluginsMap,
     loadPluginsMap,
     resolvePluginUrl,
+    getHandlersForExt,
+    buildHandlerUrl,
   }
 }

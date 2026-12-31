@@ -119,6 +119,22 @@
             <div class="text-xs text-text-secondary mb-1">{{ t('home.url') }}</div>
             <div class="px-3 py-2 bg-page-bg border border-border-color rounded text-sm font-mono break-all text-link-text">{{ infoModal.url }}</div>
           </div>
+          <div v-if="infoModal.item?.type === 'file'">
+            <div class="text-xs text-text-secondary mb-1">{{ t('home.openWith') }}</div>
+            <select
+              v-model="infoModal.selectedHandlerId"
+              class="w-full px-3 py-2 bg-white dark:bg-slate-800 text-text-primary border border-border-color rounded cursor-pointer focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600 transition"
+            >
+              <option value="">🌐 {{ t('home.browserDefault') }}</option>
+              <option
+                v-for="h in getHandlersForExt(getFileExtension(infoModal.item?.name || ''))"
+                :key="h.handlerId"
+                :value="h.handlerId"
+              >
+                {{ h.name || h.handlerId }}
+              </option>
+            </select>
+          </div>
         </div>
         <div class="px-5 py-3 border-t border-border-color flex justify-end gap-2">
           <button
@@ -128,6 +144,13 @@
               : 'px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-sm'"
           >
             {{ infoModal.copied ? t('home.copied') : t('home.copyUrl') }}
+          </button>
+          <button
+            v-if="infoModal.item?.type === 'file'"
+            @click="openWithSelected"
+            class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors text-sm"
+          >
+            {{ t('home.open') }}
           </button>
           <button
             @click="closeInfoModal"
@@ -163,7 +186,7 @@ const {
   goBack
 } = useFileBrowser()
 
-const { resolvePluginUrl, loadPluginsMap } = usePluginResolver()
+const { pluginsMap, resolvePluginUrl, loadPluginsMap, getHandlersForExt, buildHandlerUrl } = usePluginResolver()
 
 // 信息弹窗状态
 const infoModal = reactive({
@@ -171,6 +194,7 @@ const infoModal = reactive({
   item: null as FileItem | null,
   url: '',
   copied: false,
+  selectedHandlerId: '',
 })
 
 function buildPublicUrl(item: FileItem): string {
@@ -180,6 +204,14 @@ function buildPublicUrl(item: FileItem): string {
 function showInfoModal(item: FileItem): void {
   infoModal.item = item
   infoModal.url = buildPublicUrl(item)
+  // 文件类型时，按后端当前激活的 handler 预选中打开方式（不持久化，仅本次弹窗生效）
+  if (item.type === 'file') {
+    const ext = getFileExtension(item.name)
+    const cfg = ext ? pluginsMap.value[ext.toLowerCase()] : undefined
+    infoModal.selectedHandlerId = cfg?.activeHandlerId || ''
+  } else {
+    infoModal.selectedHandlerId = ''
+  }
   infoModal.visible = true
 }
 
@@ -188,6 +220,7 @@ function closeInfoModal(): void {
   infoModal.item = null
   infoModal.url = ''
   infoModal.copied = false
+  infoModal.selectedHandlerId = ''
 }
 
 // 复制反馈的防抖定时器（连续点击时重置计时）
@@ -215,6 +248,23 @@ async function copyInfoUrl(): Promise<void> {
     infoModal.copied = false
     copyTimer = null
   }, 1500)
+}
+
+// 用弹窗中选中的打开方式临时打开文件（不写后端、不存 localStorage）
+function openWithSelected(): void {
+  const item = infoModal.item
+  if (!item || item.type !== 'file') return
+  const ext = getFileExtension(item.name)
+  const publicPath = '/public' + item.path
+  const handlerId = infoModal.selectedHandlerId
+  if (!handlerId) {
+    window.open(publicPath, '_blank')
+  } else {
+    const handler = getHandlersForExt(ext).find(h => h.handlerId === handlerId)
+    const url = buildHandlerUrl(handler, publicPath)
+    window.open(url || publicPath, `${ext}_viewer`)
+  }
+  closeInfoModal()
 }
 
 function formatFileSize(bytes: number): string {

@@ -39,6 +39,9 @@ export default {
     copyUrl: '复制链接',
     copied: '✓ 已复制',
     close: '关闭',
+    openWith: '打开方式',
+    open: '打开',
+    browserDefault: '浏览器默认支持',
   },
   upload: {
     title: '多文件上传',
