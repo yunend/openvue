@@ -102,6 +102,7 @@ pub fn run() {
             commands::get_download_sources,
             commands::add_custom_download_source,
             commands::remove_custom_download_source,
+            commands::reset_user_data_and_restart,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

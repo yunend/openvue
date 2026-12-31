@@ -9,9 +9,12 @@ interface UseSystemSettingsReturn {
   toggleAutostart: (shouldEnable: boolean) => Promise<void>
   hideToTray: () => Promise<void>
   quitApp: () => Promise<boolean>
+  resetting: Ref<boolean>
+  resetUserData: () => Promise<void>
 }
 
 const autoStartEnabled = ref(false)
+const resetting = ref(false)
 
 export function useSystemSettings(): UseSystemSettingsReturn {
   const { showToast } = useToast()
@@ -65,11 +68,29 @@ export function useSystemSettings(): UseSystemSettingsReturn {
     }
   }
 
+  
+
+  async function resetUserData(): Promise<void> {
+    resetting.value = true
+    try {
+      const { invoke } = window.__TAURI__.core
+      // 后端会删除配置/插件状态/用户插件文件夹并调用 app.restart()，
+      // 进程随即重启，这里的 await 实际上不会正常返回
+      await invoke('reset_user_data_and_restart')
+    } catch (e) {
+      resetting.value = false
+      showToast(i18n.global.t('toast.operationFailed', { err: String(e) }), 'error')
+      throw e
+    }
+  }
+
   return {
     autoStartEnabled,
     initAutostartStatus,
     toggleAutostart,
     hideToTray,
-    quitApp
+    quitApp,
+    resetting,
+    resetUserData,
   }
 }

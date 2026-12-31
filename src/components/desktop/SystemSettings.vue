@@ -25,8 +25,21 @@
           </label>
         </div>
       </div>
-      
-      
+
+      <!-- 重置应用：删除用户配置/插件状态/用户插件文件夹后重启 -->
+      <div class="flex items-center justify-between px-5 py-4 bg-red-50 border border-red-200 rounded-[10px]">
+        <div class="flex-1">
+          <div class="text-base font-semibold text-red-700 mb-[3px]">{{ t('system.resetLabel') }}</div>
+          <div class="text-[0.82rem] text-red-400">{{ t('system.resetHint') }}</div>
+        </div>
+        <button
+          @click="handleReset"
+          :disabled="resetting"
+          class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed flex-none"
+        >
+          {{ resetting ? t('system.resetting') : t('system.reset') }}
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -44,11 +57,22 @@ const {
   autoStartEnabled,
   initAutostartStatus,
   toggleAutostart,
+  resetting,
+  resetUserData,
 } = useSystemSettings()
 
 onMounted(async () => {
   await initAutostartStatus()
 })
+
+async function handleReset() {
+  if (!confirm(t('system.resetConfirm'))) return
+  try {
+    await resetUserData()
+  } catch {
+    // 错误提示已在 composable 内 toast
+  }
+}
 
 async function handleToggleAutostart(e: Event) {
   const target = e.target as HTMLInputElement

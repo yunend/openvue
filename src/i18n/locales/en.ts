@@ -59,7 +59,12 @@ const en = {
     minimizeHint: 'Hide main window, HTTP service keeps running',
     hideToTray: 'Hide to Tray',
     quitHint: 'Stop HTTP service and completely close the app',
-    quit: 'Quit'
+    quit: 'Quit',
+    resetLabel: 'Reset App',
+    resetHint: 'Delete config, plugin state, custom plugins and the public files folder, then restart to factory defaults',
+    reset: 'Reset & Restart',
+    resetting: 'Resetting...',
+    resetConfirm: 'This will delete config, plugin state, custom plugins folder and the public files folder, then restart the app. This cannot be undone. Continue?'
   },
   plugins: {
     title: '🧩 Extension & Plugin Mapping',

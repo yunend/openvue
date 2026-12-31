@@ -72,3 +72,46 @@ fn normalize_path_for_dialog(p: &Path) -> PathBuf {
     };
     PathBuf::from(cleaned)
 }
+
+/// 重置用户数据并重启整个应用
+///
+/// 删除用户配置目录下的配置类文件、用户插件文件夹与用户文件目录：
+///   - config.json（应用配置）
+///   - plugins_state.json（插件激活状态）
+///   - assistant_messages.json（助手便签）
+///   - plugins/（用户自定义插件目录）
+///   - public/（用户文件数据，一并删除）
+///
+/// 删除完成后调用 app.restart() 终止当前进程并重新启动 exe，
+/// 新进程启动时 config.rs::load_config 会从资源模板重新复制默认配置。
+#[tauri::command]
+pub fn reset_user_data_and_restart(app: tauri::AppHandle) -> Result<(), String> {
+    let user_dir = crate::paths::user_config_dir().map_err(|e| e.to_string())?;
+
+    // 1) 删除配置类文件
+    for name in ["config.json", "plugins_state.json", "assistant_messages.json"] {
+        let p = user_dir.join(name);
+        if p.exists() {
+            std::fs::remove_file(&p)
+                .map_err(|e| format!("删除 {} 失败: {}", name, e))?;
+        }
+    }
+
+    // 2) 删除用户插件文件夹（递归）
+    let plugins_dir = user_dir.join("plugins");
+    if plugins_dir.exists() {
+        std::fs::remove_dir_all(&plugins_dir)
+            .map_err(|e| format!("删除用户插件文件夹失败: {}", e))?;
+    }
+
+    // 3) 删除 public/ 用户文件目录（递归）—— 重置为出厂状态，不再保留用户文件
+    let public_dir = user_dir.join("public");
+    if public_dir.exists() {
+        std::fs::remove_dir_all(&public_dir)
+            .map_err(|e| format!("删除 public 文件目录失败: {}", e))?;
+    }
+
+    // 4) 重启整个应用进程（delete 已完成，restart 会终止当前进程）
+    app.restart();
+    Ok(())
+}

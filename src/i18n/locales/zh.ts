@@ -59,7 +59,12 @@ const zh = {
     minimizeHint: '隐藏主窗口，HTTP 服务继续在后台运行',
     hideToTray: '隐藏到托盘',
     quitHint: '停止 HTTP 服务并完全关闭本程序',
-    quit: '退出应用'
+    quit: '退出应用',
+    resetLabel: '重置应用',
+    resetHint: '删除配置文件、插件状态、用户插件文件夹与 public 文件目录后重启，恢复出厂设置',
+    reset: '重置并重启',
+    resetting: '正在重置...',
+    resetConfirm: '将删除配置文件、插件状态、用户插件文件夹与 public 文件目录并重启应用，此操作不可撤销。是否继续？'
   },
   plugins: {
     title: '🧩 扩展名与插件映射表',
