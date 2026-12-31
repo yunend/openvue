@@ -1,7 +1,7 @@
 {
   "port": 8005,
-  "publicFolder": "public",
-  "pluginsFolder": "plugin",
+  "publicFolder": "",
+  "pluginsFolder": "",
   "enableUpload": false,
   "enableCORS": false
 }
