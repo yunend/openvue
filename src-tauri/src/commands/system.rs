@@ -113,5 +113,4 @@ pub fn reset_user_data_and_restart(app: tauri::AppHandle) -> Result<(), String> 
 
     // 4) 重启整个应用进程（delete 已完成，restart 会终止当前进程）
     app.restart();
-    Ok(())
 }

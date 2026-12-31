@@ -1,5 +1,5 @@
 <template>
-  <div class="relative">
+  <div ref="rootRef" class="relative">
     <button
       @click="toggleDropdown"
       class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/20 transition duration-200"
@@ -43,6 +43,7 @@ import { setLocale, getCurrentLocale, type LocaleKey } from '../../i18n'
 const { locale } = useI18n()
 
 const isOpen = ref(false)
+const rootRef = ref<HTMLElement | null>(null)
 const currentLocale = ref<LocaleKey>(getCurrentLocale())
 
 const languages = [
@@ -66,8 +67,7 @@ function selectLanguage(code: LocaleKey): void {
 }
 
 function closeDropdown(event: MouseEvent): void {
-  const target = event.target as HTMLElement
-  if (!target.closest('.relative')) {
+  if (rootRef.value && !rootRef.value.contains(event.target as Node)) {
     isOpen.value = false
   }
 }
