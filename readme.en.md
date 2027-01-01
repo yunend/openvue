@@ -164,9 +164,9 @@ The config file is stored in the **user config directory** (auto-created on firs
 {
   "port": 8005,
   "publicFolder": "",
-  "enableUpload": true,
-  "enableCORS": false,
-  "pluginsFolder": null
+  "pluginsFolder": "",
+  "enableUpload": false,
+  "enableCORS": false
 }
 ```
 
@@ -174,9 +174,9 @@ The config file is stored in the **user config directory** (auto-created on firs
 |--------|------|------|
 | `port` | Number | HTTP service listening port (default 8005) |
 | `publicFolder` | String | File root directory path. **Empty or non-absolute** → auto-use `public/` subdirectory under the user config dir (auto-created); **absolute path** → use directly |
-| `enableUpload` | Boolean | Whether to enable the file upload feature (uploaded files are saved under `{publicFolder}/upload/`) |
+| `enableUpload` | Boolean | Whether to enable the file upload feature (default `false`). When enabled, frontend users can upload via `/api/upload`, saved under `{publicFolder}/upload/` |
 | `enableCORS` | Boolean | Whether to enable CORS cross-origin access (default `false`). When enabled, external pages can `fetch` this HTTP service cross-origin; when disabled, only same-origin pages can access it. Useful for frontend dev debugging or scenarios requiring cross-site requests |
-| `pluginsFolder` | String / null | Plugin directory path. **Empty or null** → auto-use `plugins/` subdirectory under the user config dir; **absolute path** → use directly |
+| `pluginsFolder` | String | Plugin directory path. **Empty** → auto-use `plugins/` subdirectory under the user config dir; **absolute path** → use directly |
 
 ### Usage steps
 
@@ -187,7 +187,7 @@ The config file is stored in the **user config directory** (auto-created on firs
 
    ![Change folder path](docs/screenshots/config-en.png)
 
-2. **Modify plugin configuration** — In the settings interface, enable or disable the plugins for each file extension (e.g., GeoGebra, MD) to control how files are opened
+2. **Modify plugin configuration** — In the settings interface, enable or disable the plugins for each file extension (e.g., GeoGebra, MD) to control how files are opened; a single extension can be bound to multiple handlers — click "⭐ Set Active" to switch the current opening method
 
    ![Plugin configuration](docs/screenshots/plugins-config-en.png)
 
@@ -207,6 +207,8 @@ The config file is stored in the **user config directory** (auto-created on firs
      - Third-party web apps embedding or referencing your file resources
      - Debugging requests initiated from another page
    - Changes take effect immediately; no service restart required
+
+6. **(Optional) Restore factory settings** — In the desktop "🖥️ System Settings", click **"Reset & Restart"**: it deletes the config file, plugin state, user plugin folder, and the `public` folder, then restarts the app to restore the initial state. ⚠️ This action cannot be undone; use with caution.
 
 ### Plugin metadata (plugin.json)
 
@@ -236,20 +238,6 @@ Each plugin directory contains a `plugin.json` file describing itself. On startu
 
 OpenVue supports extending file opening methods through the plugin system. Plugins are stored in the `plugins/` directory, and each plugin directory contains `plugin.json` (metadata) and `index.html` (entry page).
 
-
-### Plugin development
-
-Directory structure of each plugin:
-
-```
-plugins/
-└── <plugin-name>/
-    └── index.html          # Plugin entry page
-    └── ...                 # Plugin resource files
-```
-
-Place `plugin.json` and `index.html` in the plugin directory, then restart the app or rescan to register it automatically.
-
 ### 🧩 Custom plugins (graphical add)
 
 Besides manually creating `plugin.json`, you can **add custom plugins with one click** in the desktop plugin configuration panel — no code changes or restarts required:
@@ -271,9 +259,10 @@ The plugin marketplace provides **one-click download and installation** of third
 
 1. **Open the plugin marketplace**: Launch the OpenVue desktop app → click 🏪 Plugin Marketplace in the left sidebar
 2. **Browse available plugins**: The plugin list is automatically loaded from the remote index, showing the name, description, version, extensions, etc.
-3. **Choose a download source**: Each plugin may provide multiple download mirrors (e.g., `Github`, `Github Proxy`); switch freely based on your network conditions
+3. **Choose a download source**: Each plugin may provide multiple download mirrors (e.g., `Github`, `Github Proxy`); switch freely based on your network conditions, and the preference is remembered
 4. **Download & install**: Click ⬇️ Download & Install, with real-time progress for the download, verification, extraction, and installation stages
 5. **Update & uninstall**: Installed plugins with a new version can be updated with one click; plugins you no longer need can be uninstalled directly
+6. **Manage market sources**: Click "📦 Manage Sources" to add/remove custom marketplace indexes (e.g., a private Gitee repo), or edit the download URL per plugin (base URLs auto-append version and filename)
 
 > 🔗 Plugin marketplace index: `https://github.com/yunend/openvue-plugins`
 > Contributions are welcome — let more people use your plugin!

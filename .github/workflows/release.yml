@@ -105,12 +105,18 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: "Release ${{ github.ref_name }}"
           releaseBody: |
-            ## 🚀 New Major Release / 主版本升级
+            ## ⬆️ Upgrade to v2.0.6 / 升级版本 v2.0.6
 
             **Highlights / 主要更新:**
 
-            1. 🛒 **Plugin Market** / **插件市场** - Added a brand-new plugin marketplace feature
-            2. 📤 **File Upload** / **文件上传** - Significantly improved and enhanced the file upload functionality
+            1. 🛒 **Market Source Hints** / **市场源提示** - Added hints for plugin marketplace sources / 增加市场源的提示
+            2. 🗑️ **Removed Frontend Config** / **删除前端配置信息** - Removed frontend configuration info / 删除前端配置信息
+            3. 💬 **File & Folder Hints** / **文件与文件夹提示** - Added tooltip hints for files and folders in the web UI / 增加前端文件与文件夹的提示信息
+            4. 🆘 **Assistant Page** / **前端助手页面** - Added a new assistant/help page on the frontend / 增加前端助手页面
+            5. ⚙️ **Config Defaults** / **修改 config.json 默认值** - Updated default values in `config.json` / 修改 config.json 默认值
+            6. 🎯 **Choose Open Method** / **文件打开方式选择** - Added the ability to choose how files open on the frontend / 前端页面：文件可选择打开方式
+            7. ♻️ **Reset to Factory** / **恢复出厂设置** - Added a reset button in backend system settings to clear user folders (config, plugin state, plugin folder, public folder) and restore defaults / 后端系统配置增加重置按钮，清空用户文件夹恢复出厂设置
+            8. 👆 **Click-Outside to Close** / **点击外部关闭菜单** - Nav language/theme dropdowns now close when clicking elsewhere on the page / 前端 nav 中，语言或主题弹出菜单在点击页面其他区域时自动消失
 
             ---
           releaseDraft: false
@@ -123,12 +129,18 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: "Release ${{ github.ref_name }}"
           body: |
-            ## 🚀 New Release / 版本升级
+            ## ⬆️ Upgrade to v2.0.6 / 升级版本 v2.0.6
 
             **Highlights / 主要更新:**
 
-            1. 🌐 **CORS Cross-Origin Config** / **跨域配置功能** - Added `enableCORS` option in config panel, allowing external pages to fetch this HTTP service cross-origin
-            2. 💬 **Custom Plugin Hints** / **自定义插件提示功能** - Improved UI prompts and guidance when adding custom plugins, making it easier to get started
+            1. 🛒 **Market Source Hints** / **市场源提示** - Added hints for plugin marketplace sources / 增加市场源的提示
+            2. 🗑️ **Removed Frontend Config** / **删除前端配置信息** - Removed frontend configuration info / 删除前端配置信息
+            3. 💬 **File & Folder Hints** / **文件与文件夹提示** - Added tooltip hints for files and folders in the web UI / 增加前端文件与文件夹的提示信息
+            4. 🆘 **Assistant Page** / **前端助手页面** - Added a new assistant/help page on the frontend / 增加前端助手页面
+            5. ⚙️ **Config Defaults** / **修改 config.json 默认值** - Updated default values in `config.json` / 修改 config.json 默认值
+            6. 🎯 **Choose Open Method** / **文件打开方式选择** - Added the ability to choose how files open on the frontend / 前端页面：文件可选择打开方式
+            7. ♻️ **Reset to Factory** / **恢复出厂设置** - Added a reset button in backend system settings to clear user folders (config, plugin state, plugin folder, public folder) and restore defaults / 后端系统配置增加重置按钮，清空用户文件夹恢复出厂设置
+            8. 👆 **Click-Outside to Close** / **点击外部关闭菜单** - Nav language/theme dropdowns now close when clicking elsewhere on the page / 前端 nav 中，语言或主题弹出菜单在点击页面其他区域时自动消失
 
             ---
           files: |
